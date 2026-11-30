@@ -65,6 +65,12 @@ abstract class AppTheme {
           minimumSize: const Size(0, 48),
         ),
       ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: colors.textPrimary,
+        contentTextStyle: const TextStyle(color: Colors.white),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.button)),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: colors.primary,

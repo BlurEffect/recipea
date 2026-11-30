@@ -767,8 +767,8 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String addToMealPlanAdded(String date) {
-    return 'Hinzugefügt zu $date';
+  String addToMealPlanAdded(String title, String date) {
+    return '$title zum Mahlzeitenplan hinzugefügt für $date';
   }
 
   @override

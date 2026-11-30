@@ -748,9 +748,10 @@
     }
   },
 
-  "addToMealPlanAdded": "Hinzugefügt zu {date}",
+  "addToMealPlanAdded": "{title} zum Mahlzeitenplan hinzugefügt für {date}",
   "@addToMealPlanAdded": {
     "placeholders": {
+      "title": { "type": "String" },
       "date": { "type": "String" }
     }
   },

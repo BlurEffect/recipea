@@ -7,11 +7,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../data/seed_data.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/meal_plan.dart';
 import '../../models/recipe.dart';
+import '../../providers/category_providers.dart';
+import '../../providers/custom_tag_providers.dart';
 import '../../providers/meal_plan_providers.dart';
 import '../../providers/recipe_providers.dart';
+import '../../repositories/category_repository.dart';
+import '../../repositories/custom_tag_repository.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_radius.dart';
 import '../../widgets/app_bottom_nav_bar.dart';
@@ -34,7 +39,10 @@ class MealPlanScreen extends ConsumerWidget {
     });
 
     final colors = AppColors.of(context);
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (_, _) => context.go('/recipes'),
+      child: Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
         title: Column(
@@ -62,11 +70,21 @@ class MealPlanScreen extends ConsumerWidget {
             onPressed: () => context.push('/meal-plan/history'),
           ),
           PopupMenuButton<String>(
-            onSelected: (value) {
+            onSelected: (value) async {
               if (value == 'seed_history') {
                 _seedHistory(ref, allRecipes);
               } else if (value == 'clear_history') {
                 ref.read(mealPlanProvider.notifier).clearHistory();
+              } else if (value == 'reseed_tags') {
+                await CategoryRepository().reseedDefaults(seedCategories);
+                await CustomTagRepository().reseedDefaults(seedTags);
+                ref.invalidate(categoryProvider);
+                ref.invalidate(customTagsProvider);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Tags & categories reset to defaults')),
+                  );
+                }
               } else if (value == 'clear') {
                 showDialog<bool>(
                   context: context,
@@ -110,6 +128,14 @@ class MealPlanScreen extends ConsumerWidget {
                     Icon(Icons.history_toggle_off_outlined, size: 20, color: colors.textSecondary),
                     const SizedBox(width: 12),
                     const Text('Clear history'),
+                  ]),
+                ),
+                PopupMenuItem(
+                  value: 'reseed_tags',
+                  child: Row(children: [
+                    Icon(Icons.label_off_outlined, size: 20, color: colors.textSecondary),
+                    const SizedBox(width: 12),
+                    const Text('Reset tags & categories'),
                   ]),
                 ),
               ],
@@ -271,6 +297,7 @@ class MealPlanScreen extends ConsumerWidget {
                 );
               },
             ),
+      ),
     );
   }
 

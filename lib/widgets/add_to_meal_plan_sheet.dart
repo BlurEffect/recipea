@@ -118,7 +118,7 @@ class AddToMealPlanSheet extends ConsumerWidget {
                           .addRecipeToDay(day, recipeId, recipeTitle: recipeTitle);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text(l.addToMealPlanAdded(dayLabel)),
+                          content: Text(l.addToMealPlanAdded(recipeTitle, dayLabel)),
                           duration: const Duration(seconds: 2),
                         ),
                       );

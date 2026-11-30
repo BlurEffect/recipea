@@ -32,6 +32,14 @@ class CategoryRepository {
     }
   }
 
+  /// Clears all categories and reseeds from defaults. Debug/migration use only.
+  Future<void> reseedDefaults(List<CategoryDefinition> defaults) async {
+    await _box.clear();
+    for (final c in defaults) {
+      await _box.put(c.id, jsonEncode(c.toJson()));
+    }
+  }
+
   /// Merges imported categories: skips any ID that already exists locally.
   Future<void> mergeAll(List<Map<String, dynamic>> jsonList) async {
     for (final map in jsonList) {

@@ -1403,8 +1403,8 @@ abstract class AppLocalizations {
   /// No description provided for @addToMealPlanAdded.
   ///
   /// In en, this message translates to:
-  /// **'Added to {date}'**
-  String addToMealPlanAdded(String date);
+  /// **'{title} added to meal plan on {date}'**
+  String addToMealPlanAdded(String title, String date);
 
   /// No description provided for @addToMealPlanPlanned.
   ///

@@ -31,7 +31,10 @@ class ShoppingListScreen extends ConsumerWidget {
     }
 
     final colors = AppColors.of(context);
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (_, _) => context.go('/recipes'),
+      child: Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
         title: Column(
@@ -198,10 +201,10 @@ class ShoppingListScreen extends ConsumerWidget {
                 );
               },
             ),
+      ),
     );
   }
 }
-
 void _shareList(BuildContext context, ShoppingList list) {
   final l = AppLocalizations.of(context)!;
   final locale = Localizations.localeOf(context).languageCode;

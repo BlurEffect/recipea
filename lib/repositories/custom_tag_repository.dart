@@ -31,6 +31,14 @@ class CustomTagRepository {
     }
   }
 
+  /// Clears all tags and reseeds from defaults. Debug/migration use only.
+  Future<void> reseedDefaults(List<TagDefinition> defaults) async {
+    await _box.clear();
+    for (final t in defaults) {
+      await _box.put(t.id, jsonEncode(_toJson(t)));
+    }
+  }
+
   /// Merges imported tags: silently skips any ID that already exists locally.
   void mergeAll(List<Map<String, dynamic>> tagJsonList) {
     for (final map in tagJsonList) {

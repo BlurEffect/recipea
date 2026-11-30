@@ -748,9 +748,10 @@
     }
   },
 
-  "addToMealPlanAdded": "Added to {date}",
+  "addToMealPlanAdded": "{title} added to meal plan on {date}",
   "@addToMealPlanAdded": {
     "placeholders": {
+      "title": { "type": "String" },
       "date": { "type": "String" }
     }
   },

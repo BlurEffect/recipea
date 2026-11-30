@@ -14,41 +14,45 @@ class MoreScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context)!;
 
     final colors = AppColors.of(context);
-    return Scaffold(
-      backgroundColor: colors.background,
-      appBar: AppBar(
-        title: Text(
-          l.navMore,
-          style: const TextStyle(fontWeight: FontWeight.bold),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (_, _) => context.go('/recipes'),
+      child: Scaffold(
+        backgroundColor: colors.background,
+        appBar: AppBar(
+          title: Text(
+            l.navMore,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
         ),
-      ),
-      bottomNavigationBar: const AppBottomNavBar(currentIndex: 3),
-      body: ListView(
-        children: [
-          _MoreTile(
-            icon: Icons.eco_outlined,
-            label: l.achievementsTitle,
-            onTap: () => context.push('/achievements'),
-          ),
-          const Divider(height: 1, indent: 56),
-          _MoreTile(
-            icon: Icons.settings_outlined,
-            label: l.settingsTitle,
-            onTap: () => context.push('/settings'),
-          ),
-          const Divider(height: 1, indent: 56),
-          _MoreTile(
-            icon: Icons.privacy_tip_outlined,
-            label: l.moreDataProtection,
-            onTap: () => context.push('/legal/data-protection'),
-          ),
-          const Divider(height: 1, indent: 56),
-          _MoreTile(
-            icon: Icons.info_outline,
-            label: l.moreImprint,
-            onTap: () => context.push('/legal/imprint'),
-          ),
-        ],
+        bottomNavigationBar: const AppBottomNavBar(currentIndex: 3),
+        body: ListView(
+          children: [
+            _MoreTile(
+              icon: Icons.eco_outlined,
+              label: l.achievementsTitle,
+              onTap: () => context.push('/achievements'),
+            ),
+            const Divider(height: 1, indent: 56),
+            _MoreTile(
+              icon: Icons.settings_outlined,
+              label: l.settingsTitle,
+              onTap: () => context.push('/settings'),
+            ),
+            const Divider(height: 1, indent: 56),
+            _MoreTile(
+              icon: Icons.privacy_tip_outlined,
+              label: l.moreDataProtection,
+              onTap: () => context.push('/legal/data-protection'),
+            ),
+            const Divider(height: 1, indent: 56),
+            _MoreTile(
+              icon: Icons.info_outline,
+              label: l.moreImprint,
+              onTap: () => context.push('/legal/imprint'),
+            ),
+          ],
+        ),
       ),
     );
   }

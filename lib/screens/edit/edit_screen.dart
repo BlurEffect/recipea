@@ -586,7 +586,7 @@ class _EditScreenState extends ConsumerState<EditScreen> {
 
       if (mounted) {
         if (_isNew) {
-          context.go('/recipes/${recipe.id}');
+          context.replace('/recipes/${recipe.id}');
         } else {
           context.pop();
         }
@@ -631,7 +631,9 @@ class _EditScreenState extends ConsumerState<EditScreen> {
   bool _isDirty() => _snapshot() != _initialSnapshot;
 
   void _navigateBack() {
-    if (context.canPop()) {
+    if (_isNew) {
+      context.go('/recipes');
+    } else if (context.canPop()) {
       context.pop();
     } else {
       context.go('/recipes');

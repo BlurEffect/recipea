@@ -62,6 +62,7 @@ class TagChip extends ConsumerWidget {
       button: onTap != null,
       child: GestureDetector(
         onTap: onTap,
+        behavior: HitTestBehavior.opaque,
         child: Container(
           padding: EdgeInsets.only(
             left: 10,
@@ -104,15 +105,11 @@ class TagChip extends ConsumerWidget {
                 Semantics(
                   label: l.tagChipRemove(tag.label),
                   button: true,
-                  child: ConstrainedBox(
-                    constraints:
-                        const BoxConstraints(minWidth: 48, minHeight: 48),
-                    child: InkWell(
-                      onTap: onRemove ?? onTap,
-                      borderRadius: BorderRadius.circular(AppRadius.chip),
-                      child: Center(
-                        child: Icon(Icons.close, size: 14, color: textColor),
-                      ),
+                  child: GestureDetector(
+                    onTap: onRemove ?? onTap,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                      child: Icon(Icons.close, size: 14, color: textColor),
                     ),
                   ),
                 ),

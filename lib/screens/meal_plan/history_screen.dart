@@ -58,6 +58,7 @@ class _HistoryListState extends State<_HistoryList> {
   String? _expandedMonthKey;
   final _scrollController = ScrollController();
   final _chipScrollController = ScrollController();
+  final _chipKeys = <String, GlobalKey>{};
 
   // Estimated heights for scroll offset calculation.
   // Month header is an InkWell with 14px vert padding + ~20px text = ~48px.
@@ -109,6 +110,15 @@ class _HistoryListState extends State<_HistoryList> {
           offset.clamp(0.0, _scrollController.position.maxScrollExtent),
           duration: const Duration(milliseconds: 300),
           curve: Curves.easeInOut,
+        );
+      }
+      final chipContext = _chipKeys[key]?.currentContext;
+      if (chipContext != null) {
+        Scrollable.ensureVisible(
+          chipContext,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+          alignment: 0.5,
         );
       }
     });
@@ -302,10 +312,12 @@ class _HistoryListState extends State<_HistoryList> {
       final label =
           DateFormat.MMM(widget.locale).format(DateTime(year, month));
 
+      final chipKey = _chipKeys.putIfAbsent(key, GlobalKey.new);
       chips.add(
         GestureDetector(
           onTap: () => _expandMonth(key, monthKeys),
           child: AnimatedContainer(
+            key: chipKey,
             duration: const Duration(milliseconds: 200),
             margin: const EdgeInsets.only(right: 4),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
