@@ -251,31 +251,47 @@ class _HistoryListState extends State<_HistoryList> {
     }
 
     final entry = item as _DayItem;
-    final dayLabel =
-        DateFormat.MMMEd(widget.locale).format(entry.date);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
-          child: Text(
-            dayLabel,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppColors.of(context).textSecondary,
+    final dayLabel = DateFormat.MMMEd(widget.locale).format(entry.date);
+    final colors = AppColors.of(context);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: colors.divider),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+            child: Text(
+              dayLabel,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: colors.textSecondary,
+              ),
             ),
           ),
-        ),
-        ...entry.slots.map(
-          (slot) => _HistoryTile(
-            slot: slot,
-            slotDate: entry.date,
-            recipeMap: widget.recipeMap,
+          Divider(height: 1, color: colors.divider),
+          ...entry.slots.map(
+            (slot) => _HistoryTile(
+              slot: slot,
+              slotDate: entry.date,
+              recipeMap: widget.recipeMap,
+            ),
           ),
-        ),
-        const Divider(height: 1, indent: 16),
-      ],
+          const SizedBox(height: 4),
+        ],
+      ),
     );
   }
 
@@ -425,7 +441,7 @@ class _HistoryTile extends StatelessWidget {
     }
 
     final content = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      padding: const EdgeInsets.fromLTRB(14, 7, 14, 7),
       child: Row(children: [
         Expanded(
           child: Text(
