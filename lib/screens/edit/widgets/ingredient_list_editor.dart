@@ -129,9 +129,16 @@ class _IngredientListEditorState extends State<IngredientListEditor> {
 
   Widget _buildRow(int i) {
     final row = _rows[i];
-    return Padding(
+    final colors = AppColors.of(context);
+    return Container(
       key: ValueKey(row.id),
-      padding: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: colors.divider),
+      ),
+      padding: const EdgeInsets.fromLTRB(10, 6, 4, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -140,7 +147,7 @@ class _IngredientListEditorState extends State<IngredientListEditor> {
             children: [
               // Quantity
               SizedBox(
-                width: 68,
+                width: 64,
                 child: TextField(
                   controller: row.quantityController,
                   onChanged: (_) => _notify(),
@@ -185,14 +192,14 @@ class _IngredientListEditorState extends State<IngredientListEditor> {
                   onSubmitted: (_) => row.noteFocusNode.requestFocus(),
                 ),
               ),
-              // Delete
+              // Delete (top-right corner of card)
               if (_rows.length > 1)
-                IconButton(
-                  icon: const Icon(Icons.remove_circle_outline, size: 20),
-                  color: AppColors.of(context).textSecondary,
-                  onPressed: () => _removeRow(i),
-                  padding: const EdgeInsets.only(left: 4),
-                  constraints: const BoxConstraints(),
+                GestureDetector(
+                  onTap: () => _removeRow(i),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                    child: Icon(Icons.close, size: 16, color: colors.textSecondary),
+                  ),
                 ),
               // Drag handle
               Listener(
@@ -201,16 +208,16 @@ class _IngredientListEditorState extends State<IngredientListEditor> {
                 child: ReorderableDragStartListener(
                   index: i,
                   child: Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: Icon(Icons.drag_handle, color: AppColors.of(context).divider),
+                    padding: const EdgeInsets.fromLTRB(2, 4, 6, 4),
+                    child: Icon(Icons.drag_handle, color: colors.divider),
                   ),
                 ),
               ),
             ],
           ),
-          // Note field (always shown so users know it exists)
+          // Note field
           Padding(
-            padding: const EdgeInsets.only(left: 4, top: 4),
+            padding: const EdgeInsets.only(top: 6, right: 8),
             child: TextField(
               controller: row.noteController,
               focusNode: row.noteFocusNode,

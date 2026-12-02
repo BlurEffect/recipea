@@ -93,46 +93,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                       color: AppColors.of(context).textPrimary,
                     ),
                   ),
-                  // Recipe image
-                  if (recipe.imagePath != null) ...[
-                    const SizedBox(height: 16),
-                    _buildRecipeImage(recipe.imagePath!),
-                  ],
-                  // Component chips (composite only)
-                  if (recipe.isComposite) ...[
-                    const SizedBox(height: 12),
-                    _buildComponentChips(recipe, recipeMap),
-                  ],
-                  const SizedBox(height: 12),
-                  // Tags
-                  if (tagIds.isNotEmpty) ...[
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: tagIds
-                          .map((id) => tagByIdAll(id, allTags))
-                          .whereType<TagDefinition>()
-                          .map((t) => TagChip(tag: t, isSelected: true))
-                          .toList(),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-                  // "Part of" back-links
-                  if (usedIn.isNotEmpty) ...[
-                    _UsedInSection(recipes: usedIn),
-                    const SizedBox(height: 16),
-                  ],
-                  // Serving scaler
-                  _ServingScaler(
-                    target: _targetServings,
-                    onDecrement: _targetServings > 1
-                        ? () => setState(() => _targetServings--)
-                        : null,
-                    onIncrement: _targetServings < 99
-                        ? () => setState(() => _targetServings++)
-                        : null,
-                  ),
-                  // Last cooked date (from meal plan history)
+                  // Last cooked date — directly below title
                   ...() {
                     final lastCookedMap = ref.watch(lastCookedMapProvider);
                     final date = lastCookedMap[recipe.id];
@@ -147,12 +108,51 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                       ),
                     ];
                   }(),
+                  // Recipe image
+                  if (recipe.imagePath != null) ...[
+                    const SizedBox(height: 16),
+                    _buildRecipeImage(recipe.imagePath!),
+                  ],
+                  // Tags
+                  if (tagIds.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: tagIds
+                          .map((id) => tagByIdAll(id, allTags))
+                          .whereType<TagDefinition>()
+                          .map((t) => TagChip(tag: t, isSelected: true))
+                          .toList(),
+                    ),
+                  ],
                   // Cook's notes
                   if (recipe.description != null &&
                       recipe.description!.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     _DescriptionCard(text: recipe.description!),
                   ],
+                  // Component chips (composite only)
+                  if (recipe.isComposite) ...[
+                    const SizedBox(height: 16),
+                    _buildComponentChips(recipe, recipeMap),
+                  ],
+                  // "Part of" back-links
+                  if (usedIn.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    _UsedInSection(recipes: usedIn),
+                  ],
+                  const SizedBox(height: 20),
+                  // Serving scaler — immediately above ingredients
+                  _ServingScaler(
+                    target: _targetServings,
+                    onDecrement: _targetServings > 1
+                        ? () => setState(() => _targetServings--)
+                        : null,
+                    onIncrement: _targetServings < 99
+                        ? () => setState(() => _targetServings++)
+                        : null,
+                  ),
                   const SizedBox(height: 12),
                   // Ingredients
                   if (recipe.isComposite)

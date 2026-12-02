@@ -225,131 +225,141 @@ class _StepsListEditorState extends State<StepsListEditor> {
           },
           itemBuilder: (context, i) {
             final imagePath = _imagePaths[i];
-            return Row(
+            return Container(
               key: ValueKey(_ids[i]),
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Step number badge
-                Padding(
-                  padding: const EdgeInsets.only(top: 12, right: 12),
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Text(
-                        '${i + 1}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: colors.primary,
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                border: Border.all(color: colors.divider),
+              ),
+              padding: const EdgeInsets.fromLTRB(10, 8, 4, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Step number badge
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10, right: 10),
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: colors.primary.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Text(
+                          '${i + 1}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: colors.primary,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                // Instruction + image
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextField(
-                        controller: _controllers[i],
-                        onChanged: (_) => _notify(),
-                        maxLines: null,
-                        decoration: InputDecoration(
-                          hintText: AppLocalizations.of(context)!.editStepHint(i + 1),
-                          isDense: true,
+                  // Instruction + image
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          controller: _controllers[i],
+                          onChanged: (_) => _notify(),
+                          maxLines: null,
+                          decoration: InputDecoration(
+                            hintText: AppLocalizations.of(context)!.editStepHint(i + 1),
+                            isDense: true,
+                          ),
+                          textInputAction: TextInputAction.newline,
                         ),
-                        textInputAction: TextInputAction.newline,
-                      ),
-                      const SizedBox(height: 6),
-                      if (imagePath != null) ...[
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            IconButton(
-                              icon: Icon(
-                                _allImagesVisible && _imageExpanded[i]
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                                size: 16,
+                        const SizedBox(height: 6),
+                        if (imagePath != null) ...[
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              IconButton(
+                                icon: Icon(
+                                  _allImagesVisible && _imageExpanded[i]
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                  size: 16,
+                                ),
+                                color: colors.textSecondary,
+                                onPressed: () => setState(() => _imageExpanded[i] = !_imageExpanded[i]),
+                                tooltip: _allImagesVisible && _imageExpanded[i]
+                                    ? AppLocalizations.of(context)!.editHideImages
+                                    : AppLocalizations.of(context)!.editShowImages,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                               ),
-                              color: colors.textSecondary,
-                              onPressed: () => setState(() => _imageExpanded[i] = !_imageExpanded[i]),
-                              tooltip: _allImagesVisible && _imageExpanded[i]
-                                  ? AppLocalizations.of(context)!.editHideImages
-                                  : AppLocalizations.of(context)!.editShowImages,
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                              IconButton(
+                                icon: Icon(Icons.edit_outlined, size: 16, color: colors.textSecondary),
+                                onPressed: () => _pickStepImage(i, context),
+                                tooltip: AppLocalizations.of(context)!.edit,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                              ),
+                            ],
+                          ),
+                          if (_allImagesVisible && _imageExpanded[i]) ...[
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(AppRadius.button),
+                              child: AspectRatio(
+                                aspectRatio: 1,
+                                child: Image.file(
+                                  File(imagePath),
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                                ),
+                              ),
                             ),
-                            IconButton(
-                              icon: Icon(Icons.edit_outlined, size: 16, color: colors.textSecondary),
-                              onPressed: () => _pickStepImage(i, context),
-                              tooltip: AppLocalizations.of(context)!.edit,
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                            ),
+                            const SizedBox(height: 4),
                           ],
-                        ),
-                        if (_allImagesVisible && _imageExpanded[i]) ...[
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(AppRadius.button),
-                            child: AspectRatio(
-                              aspectRatio: 1,
-                              child: Image.file(
-                                File(imagePath),
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                              ),
+                        ] else
+                          TextButton.icon(
+                            onPressed: () => _pickStepImage(i, context),
+                            icon: const Icon(Icons.add_photo_alternate_outlined, size: 16),
+                            label: Text(AppLocalizations.of(context)!.editAddPhoto),
+                            style: TextButton.styleFrom(
+                              foregroundColor: colors.textSecondary,
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(0, 28),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              textStyle: const TextStyle(fontSize: 13),
                             ),
                           ),
-                          const SizedBox(height: 4),
-                        ],
-                      ] else
-                        TextButton.icon(
-                          onPressed: () => _pickStepImage(i, context),
-                          icon: const Icon(Icons.add_photo_alternate_outlined, size: 16),
-                          label: Text(AppLocalizations.of(context)!.editAddPhoto),
-                          style: TextButton.styleFrom(
-                            foregroundColor: colors.textSecondary,
-                            padding: EdgeInsets.zero,
-                            minimumSize: const Size(0, 28),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            textStyle: const TextStyle(fontSize: 13),
+                      ],
+                    ),
+                  ),
+                  // Delete × and drag handle stacked in the top-right corner
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_controllers.length > 1)
+                        GestureDetector(
+                          onTap: () => _removeStep(i),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
+                            child: Icon(Icons.close, size: 16, color: colors.textSecondary),
                           ),
                         ),
+                      Listener(
+                        onPointerDown: (_) =>
+                            FocusManager.instance.primaryFocus?.unfocus(),
+                        child: ReorderableDragStartListener(
+                          index: i,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(2, 8, 6, 4),
+                            child: Icon(Icons.drag_handle, color: colors.divider),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-                ),
-                // Remove step button
-                if (_controllers.length > 1)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: IconButton(
-                      icon: const Icon(Icons.remove_circle_outline, size: 20),
-                      color: colors.textSecondary,
-                      onPressed: () => _removeStep(i),
-                      padding: const EdgeInsets.only(left: 8),
-                      constraints: const BoxConstraints(),
-                    ),
-                  ),
-                // Drag handle
-                Listener(
-                  onPointerDown: (_) =>
-                      FocusManager.instance.primaryFocus?.unfocus(),
-                  child: ReorderableDragStartListener(
-                    index: i,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 8, left: 4),
-                      child: Icon(Icons.drag_handle, color: colors.divider),
-                    ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             );
           },
         ),
