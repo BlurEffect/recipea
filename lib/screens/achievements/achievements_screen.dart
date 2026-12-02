@@ -75,10 +75,8 @@ class AchievementsScreen extends ConsumerWidget {
                                   .read(achievementProvider.notifier)
                                   .reveal(character.id)
                               : null,
-                          onSetFavorite: isRevealed
-                              ? () => ref
-                                  .read(achievementProvider.notifier)
-                                  .setFavorite(character.id)
+                          onExpand: (isRevealed || !isUnlocked)
+                              ? () => _showDetailDialog(context, character, isRevealed)
                               : null,
                         );
                       },
@@ -159,7 +157,23 @@ class AchievementsScreen extends ConsumerWidget {
       ),
     );
   }
+
+  void _showDetailDialog(
+    BuildContext context,
+    CharacterDefinition character,
+    bool isRevealed,
+  ) {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => isRevealed
+          ? _CharacterDetailDialog(character: character)
+          : _LockedDetailDialog(character: character),
+    );
+  }
 }
+
+// ── Card widget ───────────────────────────────────────────────────────────────
 
 class _CharacterCard extends StatefulWidget {
   final CharacterDefinition character;
@@ -167,7 +181,7 @@ class _CharacterCard extends StatefulWidget {
   final bool isRevealed;
   final bool isFavorite;
   final VoidCallback? onReveal;
-  final VoidCallback? onSetFavorite;
+  final VoidCallback? onExpand;
 
   const _CharacterCard({
     required this.character,
@@ -175,7 +189,7 @@ class _CharacterCard extends StatefulWidget {
     required this.isRevealed,
     required this.isFavorite,
     required this.onReveal,
-    required this.onSetFavorite,
+    required this.onExpand,
   });
 
   @override
@@ -225,10 +239,10 @@ class _CharacterCardState extends State<_CharacterCard>
 
   @override
   Widget build(BuildContext context) {
-    // Already revealed: static card, tap to set favorite
+    // Already revealed: tap opens detail dialog
     if (widget.isRevealed) {
       return GestureDetector(
-        onTap: widget.onSetFavorite,
+        onTap: widget.onExpand,
         child: _RevealedFace(
           character: widget.character,
           isFavorite: widget.isFavorite,
@@ -236,9 +250,12 @@ class _CharacterCardState extends State<_CharacterCard>
       );
     }
 
-    // Locked: static locked card, no interaction
+    // Locked: tap opens locked detail dialog
     if (!widget.isUnlocked) {
-      return _LockedFace(character: widget.character);
+      return GestureDetector(
+        onTap: widget.onExpand,
+        child: _LockedFace(character: widget.character),
+      );
     }
 
     // Unlocked but not yet revealed: flip animation on tap
@@ -272,6 +289,8 @@ class _CharacterCardState extends State<_CharacterCard>
     );
   }
 }
+
+// ── Card faces ────────────────────────────────────────────────────────────────
 
 class _FrontFace extends StatelessWidget {
   final CharacterDefinition character;
@@ -433,6 +452,175 @@ class _LockedFace extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Detail dialogs ────────────────────────────────────────────────────────────
+
+class _CharacterDetailDialog extends ConsumerWidget {
+  final CharacterDefinition character;
+
+  const _CharacterDetailDialog({required this.character});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context)!;
+    final state = ref.watch(achievementProvider);
+    final isFavorite = state.favoriteId == character.id;
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 280),
+        decoration: BoxDecoration(
+          color: character.color,
+          borderRadius: BorderRadius.circular(AppRadius.card + 4),
+          border: isFavorite ? Border.all(color: Colors.amber, width: 3) : null,
+          boxShadow: [
+            BoxShadow(
+              color: character.color.withValues(alpha: 0.5),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 36, 24, 28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Large avatar
+                  Container(
+                    width: 88,
+                    height: 88,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Text(
+                        character.name[0].toUpperCase(),
+                        style: const TextStyle(
+                          fontSize: 48,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    character.name,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    character.description,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.white.withValues(alpha: 0.85),
+                      height: 1.4,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  // Unlock condition caption
+                  Text(
+                    character.unlockCondition,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.white.withValues(alpha: 0.55),
+                      fontStyle: FontStyle.italic,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+            // Star button — top-right
+            Positioned(
+              top: 6,
+              right: 6,
+              child: IconButton(
+                icon: Icon(
+                  isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
+                  color: isFavorite ? Colors.amber : Colors.white.withValues(alpha: 0.6),
+                  size: 26,
+                ),
+                onPressed: isFavorite
+                    ? null
+                    : () {
+                        ref
+                            .read(achievementProvider.notifier)
+                            .setFavorite(character.id);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(l.achievementsNowFavorite(character.name)),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LockedDetailDialog extends StatelessWidget {
+  final CharacterDefinition character;
+
+  const _LockedDetailDialog({required this.character});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 260),
+        decoration: BoxDecoration(
+          color: colors.achievementLockedBackground,
+          borderRadius: BorderRadius.circular(AppRadius.card + 4),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.15),
+              blurRadius: 20,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(28, 32, 28, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.lock_outline, size: 48, color: colors.textSecondary),
+              const SizedBox(height: 20),
+              Text(
+                character.unlockCondition,
+                style: TextStyle(
+                  fontSize: 15,
+                  color: colors.textPrimary,
+                  height: 1.4,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -1595,8 +1595,14 @@ abstract class AppLocalizations {
   /// No description provided for @achievementsFavoriteHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap a revealed character to set it as your favorite'**
+  /// **'Tap a revealed character to see their details'**
   String get achievementsFavoriteHint;
+
+  /// No description provided for @achievementsNowFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is now your favorite character!'**
+  String achievementsNowFavorite(String name);
 
   /// No description provided for @unitTeaspoon.
   ///

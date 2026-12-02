@@ -888,7 +888,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get achievementsFavoriteHint =>
-      'Tap a revealed character to set it as your favorite';
+      'Tap a revealed character to see their details';
+
+  @override
+  String achievementsNowFavorite(String name) {
+    return '$name is now your favorite character!';
+  }
 
   @override
   String get unitTeaspoon => 'tsp';
