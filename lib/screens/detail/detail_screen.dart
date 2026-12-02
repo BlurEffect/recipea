@@ -197,16 +197,19 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       builder: (context, constraints) {
         final size = (constraints.maxWidth * 0.5).clamp(120.0, 280.0);
         return Center(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            child: SizedBox(
-              width: size,
-              height: size,
-              child: Image.file(
-                File(imagePath),
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) =>
-                    Container(color: AppColors.of(context).divider),
+          child: Hero(
+            tag: 'recipe-image-${widget.recipeId}',
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              child: SizedBox(
+                width: size,
+                height: size,
+                child: Image.file(
+                  File(imagePath),
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) =>
+                      Container(color: AppColors.of(context).divider),
+                ),
               ),
             ),
           ),
