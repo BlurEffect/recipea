@@ -474,14 +474,27 @@ class _SlotRow extends StatelessWidget {
                   GestureDetector(
                     onTap: () =>
                         _showServingsDialog(context, l, effectiveServings),
-                    child: Text(
-                      l.detailServings(effectiveServings),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: hasOverride
-                            ? colors.primary
-                            : colors.textSecondary,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l.detailServings(effectiveServings),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: hasOverride
+                                ? colors.primary
+                                : colors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(width: 3),
+                        Icon(
+                          Icons.edit_outlined,
+                          size: 11,
+                          color: hasOverride
+                              ? colors.primary
+                              : colors.textSecondary,
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -551,16 +564,22 @@ class _SlotRow extends StatelessWidget {
                   ),
                 ],
               ),
-              if (recipe.servings != value) ...[
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, recipe.servings),
-                  child: Text(
-                    l.mealPlanResetServings,
-                    style: const TextStyle(fontSize: 13),
+              Visibility(
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                visible: recipe.servings != value,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(ctx, recipe.servings),
+                    child: Text(
+                      l.mealPlanResetServings,
+                      style: const TextStyle(fontSize: 13),
+                    ),
                   ),
                 ),
-              ],
+              ),
             ],
           ),
           actions: [
