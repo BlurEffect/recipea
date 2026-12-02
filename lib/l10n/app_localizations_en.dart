@@ -199,6 +199,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'Replace them with the imported versions?';
 
   @override
+  String get browseSelectRecipes => 'Select recipes';
+
+  @override
+  String browseSelectionCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get browseExportSelected => 'Export selected';
+
+  @override
+  String get browseDeleteSelected => 'Delete selected';
+
+  @override
+  String browseDeleteSelectedTitle(int count) {
+    return 'Delete $count recipes?';
+  }
+
+  @override
+  String get browseDeleteSelectedBody => 'This cannot be undone.';
+
+  @override
   String get sortTitleAsc => 'A → Z';
 
   @override

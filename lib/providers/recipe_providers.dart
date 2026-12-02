@@ -29,6 +29,13 @@ class RecipeListNotifier extends StateNotifier<List<Recipe>> {
     await _repo.delete(id);
     refresh();
   }
+
+  Future<void> deleteAll(List<String> ids) async {
+    for (final id in ids) {
+      await _repo.delete(id);
+    }
+    refresh();
+  }
 }
 
 final recipeListProvider =

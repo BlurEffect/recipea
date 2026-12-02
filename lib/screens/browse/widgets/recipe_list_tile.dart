@@ -8,11 +8,17 @@ import '../../../theme/app_radius.dart';
 class RecipeListTile extends StatelessWidget {
   final Recipe recipe;
   final VoidCallback onTap;
+  final GestureLongPressCallback? onLongPress;
+  final bool isSelecting;
+  final bool isSelected;
 
   const RecipeListTile({
     super.key,
     required this.recipe,
     required this.onTap,
+    this.onLongPress,
+    this.isSelecting = false,
+    this.isSelected = false,
   });
 
   @override
@@ -22,74 +28,88 @@ class RecipeListTile extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.card),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: isSelected
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
       child: Material(
-        color: colors.surface,
+        color: isSelected
+            ? colors.primary.withValues(alpha: 0.1)
+            : colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
         child: InkWell(
           onTap: onTap,
+          onLongPress: onLongPress,
           borderRadius: BorderRadius.circular(AppRadius.card),
           child: Row(
-          children: [
-            // Thumbnail
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 0, 8),
-              child: Hero(
-                tag: 'recipe-image-${recipe.id}',
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.button),
-                  child: SizedBox(
-                    width: 80,
-                    height: 80,
-                    child: recipe.imagePath != null
-                        ? Image.file(
-                            File(recipe.imagePath!),
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => _placeholder(colors),
-                          )
-                        : _placeholder(colors),
+            children: [
+              // Thumbnail
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 0, 8),
+                child: Hero(
+                  tag: 'recipe-image-${recipe.id}',
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.button),
+                    child: SizedBox(
+                      width: 80,
+                      height: 80,
+                      child: recipe.imagePath != null
+                          ? Image.file(
+                              File(recipe.imagePath!),
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => _placeholder(colors),
+                            )
+                          : _placeholder(colors),
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 14),
-            // Content
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      recipe.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: colors.textPrimary,
+              const SizedBox(width: 14),
+              // Content
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        recipe.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: colors.textPrimary,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Icon(
-              Icons.chevron_right,
-              color: colors.textSecondary,
-              size: 20,
-            ),
-            const SizedBox(width: 12),
-          ],
-        ),
+              const SizedBox(width: 12),
+              if (isSelecting)
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Icon(
+                    isSelected
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
+                    color: isSelected ? colors.primary : colors.textSecondary,
+                    size: 22,
+                  ),
+                )
+              else ...[
+                Icon(Icons.chevron_right, color: colors.textSecondary, size: 20),
+                const SizedBox(width: 12),
+              ],
+            ],
+          ),
         ),
       ),
     );

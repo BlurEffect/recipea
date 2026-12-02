@@ -182,6 +182,32 @@
   "browseDuplicatesReplace": "Mit importierter Version ersetzen?",
   "@browseDuplicatesReplace": {},
 
+  "browseSelectRecipes": "Rezepte auswählen",
+  "@browseSelectRecipes": {},
+
+  "browseSelectionCount": "{count} ausgewählt",
+  "@browseSelectionCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "browseExportSelected": "Auswahl exportieren",
+  "@browseExportSelected": {},
+
+  "browseDeleteSelected": "Auswahl löschen",
+  "@browseDeleteSelected": {},
+
+  "browseDeleteSelectedTitle": "{count} Rezepte löschen?",
+  "@browseDeleteSelectedTitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "browseDeleteSelectedBody": "Dies kann nicht rückgängig gemacht werden.",
+  "@browseDeleteSelectedBody": {},
+
   "sortTitleAsc": "A → Z",
   "@sortTitleAsc": {},
 

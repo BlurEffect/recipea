@@ -428,6 +428,42 @@ abstract class AppLocalizations {
   /// **'Replace them with the imported versions?'**
   String get browseDuplicatesReplace;
 
+  /// No description provided for @browseSelectRecipes.
+  ///
+  /// In en, this message translates to:
+  /// **'Select recipes'**
+  String get browseSelectRecipes;
+
+  /// No description provided for @browseSelectionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String browseSelectionCount(int count);
+
+  /// No description provided for @browseExportSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Export selected'**
+  String get browseExportSelected;
+
+  /// No description provided for @browseDeleteSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete selected'**
+  String get browseDeleteSelected;
+
+  /// No description provided for @browseDeleteSelectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {count} recipes?'**
+  String browseDeleteSelectedTitle(int count);
+
+  /// No description provided for @browseDeleteSelectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone.'**
+  String get browseDeleteSelectedBody;
+
   /// No description provided for @sortTitleAsc.
   ///
   /// In en, this message translates to:

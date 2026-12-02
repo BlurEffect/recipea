@@ -199,6 +199,29 @@ class AppLocalizationsDe extends AppLocalizations {
   String get browseDuplicatesReplace => 'Mit importierter Version ersetzen?';
 
   @override
+  String get browseSelectRecipes => 'Rezepte auswählen';
+
+  @override
+  String browseSelectionCount(int count) {
+    return '$count ausgewählt';
+  }
+
+  @override
+  String get browseExportSelected => 'Auswahl exportieren';
+
+  @override
+  String get browseDeleteSelected => 'Auswahl löschen';
+
+  @override
+  String browseDeleteSelectedTitle(int count) {
+    return '$count Rezepte löschen?';
+  }
+
+  @override
+  String get browseDeleteSelectedBody =>
+      'Dies kann nicht rückgängig gemacht werden.';
+
+  @override
   String get sortTitleAsc => 'A → Z';
 
   @override

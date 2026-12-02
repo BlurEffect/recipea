@@ -182,6 +182,32 @@
   "browseDuplicatesReplace": "Replace them with the imported versions?",
   "@browseDuplicatesReplace": {},
 
+  "browseSelectRecipes": "Select recipes",
+  "@browseSelectRecipes": {},
+
+  "browseSelectionCount": "{count} selected",
+  "@browseSelectionCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "browseExportSelected": "Export selected",
+  "@browseExportSelected": {},
+
+  "browseDeleteSelected": "Delete selected",
+  "@browseDeleteSelected": {},
+
+  "browseDeleteSelectedTitle": "Delete {count} recipes?",
+  "@browseDeleteSelectedTitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "browseDeleteSelectedBody": "This cannot be undone.",
+  "@browseDeleteSelectedBody": {},
+
   "sortTitleAsc": "A → Z",
   "@sortTitleAsc": {},
 

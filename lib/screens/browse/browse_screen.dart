@@ -31,6 +31,8 @@ class BrowseScreen extends ConsumerStatefulWidget {
 
 class _BrowseScreenState extends ConsumerState<BrowseScreen> {
   late final TextEditingController _searchController;
+  bool _isSelecting = false;
+  final Set<String> _selectedIds = {};
 
   @override
   void initState() {
@@ -48,6 +50,87 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
   void _clearSearch() {
     _searchController.clear();
     ref.read(recipeSearchProvider.notifier).state = '';
+  }
+
+  void _enterSelectionMode(String firstId) {
+    setState(() {
+      _isSelecting = true;
+      _selectedIds.add(firstId);
+    });
+  }
+
+  void _exitSelectionMode() {
+    setState(() {
+      _isSelecting = false;
+      _selectedIds.clear();
+    });
+  }
+
+  void _toggleSelection(String id) {
+    setState(() {
+      if (_selectedIds.contains(id)) {
+        _selectedIds.remove(id);
+      } else {
+        _selectedIds.add(id);
+      }
+    });
+  }
+
+  Future<void> _exportSelected(BuildContext context) async {
+    final ids = _selectedIds.toList();
+    final dismiss = _showExportLoading(context);
+    try {
+      final repo = ref.read(recipeRepositoryProvider);
+      final allTags = ref.read(allTagsProvider);
+      final allCategories = ref.read(categoryProvider);
+      final json = await repo.exportToJson(ids, allTags, allCategories);
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/recipes.recipea');
+      await file.writeAsString(json);
+      dismiss();
+      if (context.mounted) {
+        await Share.shareXFiles(
+          [XFile(file.path, mimeType: 'application/json')],
+        );
+        _exitSelectionMode();
+      }
+    } catch (e) {
+      dismiss();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.browseExportFailed(e.toString()))),
+        );
+      }
+    }
+  }
+
+  Future<void> _deleteSelected(BuildContext context) async {
+    final l = AppLocalizations.of(context)!;
+    final count = _selectedIds.length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(l.browseDeleteSelectedTitle(count)),
+        content: Text(l.browseDeleteSelectedBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(
+              l.delete,
+              style: TextStyle(color: AppColors.of(context).error),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await ref.read(recipeListProvider.notifier).deleteAll(_selectedIds.toList());
+      _exitSelectionMode();
+    }
   }
 
   @override
@@ -105,96 +188,161 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     final colors = AppColors.of(context);
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(
-        title: Text(
-          l.navRecipes,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        actions: [
-          PopupMenuButton<String>(
-            onSelected: (value) {
-              if (value == 'export') _exportAll(context, ref);
-              if (value == 'import') _importRecipes(context, ref);
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: 'export',
-                child: Row(
-                  children: [
-                    const Icon(Icons.file_upload_outlined, size: 20),
-                    const SizedBox(width: 12),
-                    Text(l.browseExportBackup),
+      appBar: _isSelecting
+          ? AppBar(
+              leading: IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: _exitSelectionMode,
+                tooltip: l.cancel,
+              ),
+              title: Text(
+                l.browseSelectionCount(_selectedIds.length),
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              actions: [
+                PopupMenuButton<String>(
+                  onSelected: (value) {
+                    if (value == 'export') _exportSelected(context);
+                    if (value == 'delete') _deleteSelected(context);
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'export',
+                      enabled: _selectedIds.isNotEmpty,
+                      child: Row(children: [
+                        const Icon(Icons.file_upload_outlined, size: 20),
+                        const SizedBox(width: 12),
+                        Text(l.browseExportSelected),
+                      ]),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      enabled: _selectedIds.isNotEmpty,
+                      child: Row(children: [
+                        Icon(Icons.delete_outline, size: 20, color: colors.error),
+                        const SizedBox(width: 12),
+                        Text(l.browseDeleteSelected,
+                            style: TextStyle(color: colors.error)),
+                      ]),
+                    ),
                   ],
                 ),
+              ],
+            )
+          : AppBar(
+              title: Text(
+                l.navRecipes,
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
-              PopupMenuItem(
-                value: 'import',
-                child: Row(
-                  children: [
-                    const Icon(Icons.file_download_outlined, size: 20),
-                    const SizedBox(width: 12),
-                    Text(l.browseImportRecipes),
+              actions: [
+                PopupMenuButton<String>(
+                  onSelected: (value) {
+                    if (value == 'select') {
+                      setState(() => _isSelecting = true);
+                    }
+                    if (value == 'export') _exportAll(context, ref);
+                    if (value == 'import') _importRecipes(context, ref);
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'select',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.check_circle_outline, size: 20),
+                          const SizedBox(width: 12),
+                          Text(l.browseSelectRecipes),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'export',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.file_upload_outlined, size: 20),
+                          const SizedBox(width: 12),
+                          Text(l.browseExportBackup),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'import',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.file_download_outlined, size: 20),
+                          const SizedBox(width: 12),
+                          Text(l.browseImportRecipes),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
-              ),
-            ],
-          ),
-        ],
-      ),
+              ],
+            ),
       bottomNavigationBar: const AppBottomNavBar(currentIndex: 0),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => context.go('/recipes/new/edit'),
-        tooltip: l.create,
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: _isSelecting
+          ? null
+          : FloatingActionButton(
+              onPressed: () => context.go('/recipes/new/edit'),
+              tooltip: l.create,
+              child: const Icon(Icons.add),
+            ),
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
         child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _SearchField(
-            controller: _searchController,
-            query: query,
-            onChanged: (value) =>
-                ref.read(recipeSearchProvider.notifier).state = value,
-            onClear: _clearSearch,
-          ),
-          _TagFilterBar(
-            filter: filter,
-            allTags: allTags,
-            sort: ref.watch(recipeSortProvider),
-            onAddTags: () => showTagSelectorSheet(
-              context: context,
-              currentFilter: filter,
-              onChanged: (f) =>
-                  ref.read(tagFilterProvider.notifier).setBoth(f),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (!_isSelecting) ...[
+              _SearchField(
+                controller: _searchController,
+                query: query,
+                onChanged: (value) =>
+                    ref.read(recipeSearchProvider.notifier).state = value,
+                onClear: _clearSearch,
+              ),
+              _TagFilterBar(
+                filter: filter,
+                allTags: allTags,
+                sort: ref.watch(recipeSortProvider),
+                onAddTags: () => showTagSelectorSheet(
+                  context: context,
+                  currentFilter: filter,
+                  onChanged: (f) =>
+                      ref.read(tagFilterProvider.notifier).setBoth(f),
+                ),
+                onRemoveIncluded: (id) =>
+                    ref.read(tagFilterProvider.notifier).toggleIncluded(id),
+                onRemoveExcluded: (id) =>
+                    ref.read(tagFilterProvider.notifier).toggleExcluded(id),
+                onClear: () => ref.read(tagFilterProvider.notifier).clear(),
+                onSort: (opt) =>
+                    ref.read(recipeSortProvider.notifier).state = opt,
+              ),
+            ],
+            const Divider(height: 1),
+            Expanded(
+              child: recipes.isEmpty
+                  ? emptyState
+                  : ListView.builder(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      itemCount: recipes.length,
+                      itemBuilder: (context, index) {
+                        final recipe = recipes[index];
+                        return RecipeListTile(
+                          recipe: recipe,
+                          isSelecting: _isSelecting,
+                          isSelected: _selectedIds.contains(recipe.id),
+                          onTap: _isSelecting
+                              ? () => _toggleSelection(recipe.id)
+                              : () => context.go('/recipes/${recipe.id}'),
+                          onLongPress: _isSelecting
+                              ? null
+                              : () => _enterSelectionMode(recipe.id),
+                        );
+                      },
+                    ),
             ),
-            onRemoveIncluded: (id) =>
-                ref.read(tagFilterProvider.notifier).toggleIncluded(id),
-            onRemoveExcluded: (id) =>
-                ref.read(tagFilterProvider.notifier).toggleExcluded(id),
-            onClear: () => ref.read(tagFilterProvider.notifier).clear(),
-            onSort: (opt) =>
-                ref.read(recipeSortProvider.notifier).state = opt,
-          ),
-          const Divider(height: 1),
-          Expanded(
-            child: recipes.isEmpty
-                ? emptyState
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    itemCount: recipes.length,
-                    itemBuilder: (context, index) {
-                      final recipe = recipes[index];
-                      return RecipeListTile(
-                        recipe: recipe,
-                        onTap: () => context.go('/recipes/${recipe.id}'),
-                      );
-                    },
-                  ),
-          ),
-        ],
+          ],
         ),
       ),
     );
