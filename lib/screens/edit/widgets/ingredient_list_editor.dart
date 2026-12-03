@@ -73,7 +73,23 @@ class _IngredientListEditorState extends State<IngredientListEditor> {
     _notify();
   }
 
+  bool _rowHasContent(_IngredientRow row) =>
+      row.nameController.text.isNotEmpty ||
+      row.quantityController.text.isNotEmpty ||
+      row.unitController.text.isNotEmpty ||
+      row.noteController.text.isNotEmpty;
+
+  void _clearRow(int index) {
+    final row = _rows[index];
+    row.nameController.clear();
+    row.quantityController.clear();
+    row.unitController.clear();
+    row.noteController.clear();
+    _notify();
+  }
+
   void _notify() {
+    setState(() {});
     final ingredients = _rows
         .map((r) {
           final name = r.nameController.text.trim();
@@ -138,98 +154,113 @@ class _IngredientListEditorState extends State<IngredientListEditor> {
         borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(color: colors.divider),
       ),
-      padding: const EdgeInsets.fromLTRB(10, 6, 4, 10),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(10, 8, 4, 10),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // Quantity
-              SizedBox(
-                width: 64,
-                child: TextField(
-                  controller: row.quantityController,
-                  onChanged: (_) => _notify(),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                    signed: false,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
+          // Input fields
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // Quantity
+                    SizedBox(
+                      width: 64,
+                      child: TextField(
+                        controller: row.quantityController,
+                        onChanged: (_) => _notify(),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                          signed: false,
+                        ),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
+                        ],
+                        decoration: InputDecoration(
+                          hintText: AppLocalizations.of(context)!.editQtyHint,
+                          isDense: true,
+                        ),
+                        style: const TextStyle(fontSize: 14),
+                        textInputAction: TextInputAction.next,
+                        onSubmitted: (_) => row.unitFocusNode.requestFocus(),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    // Unit field
+                    _UnitField(
+                      controller: row.unitController,
+                      focusNode: row.unitFocusNode,
+                      nextFocusNode: row.nameFocusNode,
+                      onChanged: _notify,
+                    ),
+                    const SizedBox(width: 6),
+                    // Name
+                    Expanded(
+                      child: TextField(
+                        controller: row.nameController,
+                        focusNode: row.nameFocusNode,
+                        onChanged: (_) => _notify(),
+                        decoration: InputDecoration(
+                          hintText: AppLocalizations.of(context)!.editIngredientNameHint,
+                          isDense: true,
+                        ),
+                        style: const TextStyle(fontSize: 14),
+                        textCapitalization: TextCapitalization.sentences,
+                        textInputAction: TextInputAction.next,
+                        onSubmitted: (_) => row.noteFocusNode.requestFocus(),
+                      ),
+                    ),
                   ],
-                  decoration: InputDecoration(
-                    hintText: AppLocalizations.of(context)!.editQtyHint,
-                    isDense: true,
-                  ),
-                  style: const TextStyle(fontSize: 14),
-                  textInputAction: TextInputAction.next,
-                  onSubmitted: (_) => row.unitFocusNode.requestFocus(),
                 ),
-              ),
-              const SizedBox(width: 6),
-              // Unit field
-              _UnitField(
-                controller: row.unitController,
-                focusNode: row.unitFocusNode,
-                nextFocusNode: row.nameFocusNode,
-                onChanged: _notify,
-              ),
-              const SizedBox(width: 6),
-              // Name
-              Expanded(
-                child: TextField(
-                  controller: row.nameController,
-                  focusNode: row.nameFocusNode,
-                  onChanged: (_) => _notify(),
-                  decoration: InputDecoration(
-                    hintText: AppLocalizations.of(context)!.editIngredientNameHint,
-                    isDense: true,
+                // Note field
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: TextField(
+                    controller: row.noteController,
+                    focusNode: row.noteFocusNode,
+                    onChanged: (_) => _notify(),
+                    textInputAction: TextInputAction.done,
+                    decoration: InputDecoration(
+                      hintText: AppLocalizations.of(context)!.editNoteHint,
+                      isDense: true,
+                    ),
+                    style: const TextStyle(fontSize: 12),
                   ),
-                  style: const TextStyle(fontSize: 14),
-                  textCapitalization: TextCapitalization.sentences,
-                  textInputAction: TextInputAction.next,
-                  onSubmitted: (_) => row.noteFocusNode.requestFocus(),
                 ),
-              ),
-              // Delete (top-right corner of card)
-              if (_rows.length > 1)
+              ],
+            ),
+          ),
+          // Delete + drag handle stacked vertically on the right
+          if (_rows.length > 1 || _rowHasContent(row))
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 GestureDetector(
-                  onTap: () => _removeRow(i),
+                  onTap: _rows.length > 1
+                      ? () => _removeRow(i)
+                      : () => _clearRow(i),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                    padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
                     child: Icon(Icons.close, size: 16, color: colors.textSecondary),
                   ),
                 ),
-              // Drag handle
-              Listener(
-                onPointerDown: (_) =>
-                    FocusManager.instance.primaryFocus?.unfocus(),
-                child: ReorderableDragStartListener(
-                  index: i,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(2, 4, 6, 4),
-                    child: Icon(Icons.drag_handle, color: colors.divider),
+                if (_rows.length > 1)
+                  Listener(
+                    onPointerDown: (_) =>
+                        FocusManager.instance.primaryFocus?.unfocus(),
+                    child: ReorderableDragStartListener(
+                      index: i,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(2, 0, 6, 0),
+                        child: Icon(Icons.drag_handle, color: colors.divider),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            ],
-          ),
-          // Note field
-          Padding(
-            padding: const EdgeInsets.only(top: 6, right: 8),
-            child: TextField(
-              controller: row.noteController,
-              focusNode: row.noteFocusNode,
-              onChanged: (_) => _notify(),
-              textInputAction: TextInputAction.done,
-              decoration: InputDecoration(
-                hintText: AppLocalizations.of(context)!.editNoteHint,
-                isDense: true,
-              ),
-              style: const TextStyle(fontSize: 12),
+              ],
             ),
-          ),
         ],
       ),
     );

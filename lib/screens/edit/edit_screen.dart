@@ -631,9 +631,7 @@ class _EditScreenState extends ConsumerState<EditScreen> {
   bool _isDirty() => _snapshot() != _initialSnapshot;
 
   void _navigateBack() {
-    if (_isNew) {
-      context.go('/recipes');
-    } else if (context.canPop()) {
+    if (context.canPop()) {
       context.pop();
     } else {
       context.go('/recipes');
@@ -732,24 +730,6 @@ class _EditScreenState extends ConsumerState<EditScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Photo
-              ImagePickerField(
-                imagePath: _imagePath,
-                onImagePicked: (path) => setState(() {
-                  _existingImagePath ??= _imagePath;
-                  _imagePath = path;
-                }),
-                onRemove: () => setState(() {
-                  if (_imagePath == _existingImagePath) {
-                    ref
-                        .read(recipeRepositoryProvider)
-                        .deleteImageFile(_imagePath!);
-                  }
-                  _imagePath = null;
-                  _existingImagePath = null;
-                }),
-              ),
-              const SizedBox(height: 20),
               // Title
               _FieldLabel(text: l.editTitleLabel),
               const SizedBox(height: 8),
@@ -770,50 +750,24 @@ class _EditScreenState extends ConsumerState<EditScreen> {
                   if (_titleHasError) setState(() => _titleHasError = false);
                 },
               ),
-              const SizedBox(height: 16),
-              // Servings
-              Row(
-                children: [
-                  _FieldLabel(text: l.editServingsLabel),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 70,
-                    child: TextField(
-                      controller: _servingsController,
-                      focusNode: _servingsFocus,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        _ServingsRangeFormatter(),
-                      ],
-                      decoration: const InputDecoration(
-                        isDense: true,
-                      ),
-                      style: const TextStyle(fontSize: 14),
-                      textInputAction: TextInputAction.next,
-                      onSubmitted: (_) => _descriptionFocus.requestFocus(),
-                    ),
-                  ),
-                ],
-              ),
               const SizedBox(height: 20),
-              // Cook's notes / description
-              _FieldLabel(text: l.detailDescription),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _descriptionController,
-                focusNode: _descriptionFocus,
-                maxLines: null,
-                keyboardType: TextInputType.multiline,
-                textInputAction: TextInputAction.newline,
-                decoration: InputDecoration(
-                  hintText: l.editDescriptionHint,
-                  hintStyle: TextStyle(color: AppColors.of(context).textSecondary),
-                ),
+              // Photo
+              ImagePickerField(
+                imagePath: _imagePath,
+                onImagePicked: (path) => setState(() {
+                  _existingImagePath ??= _imagePath;
+                  _imagePath = path;
+                }),
+                onRemove: () => setState(() {
+                  if (_imagePath == _existingImagePath) {
+                    ref
+                        .read(recipeRepositoryProvider)
+                        .deleteImageFile(_imagePath!);
+                  }
+                  _imagePath = null;
+                  _existingImagePath = null;
+                }),
               ),
-              const SizedBox(height: 24),
-              // Components
-              _buildComponentsSection(allRecipes, recipeMap),
               const SizedBox(height: 24),
               // Tags
               Row(
@@ -859,6 +813,50 @@ class _EditScreenState extends ConsumerState<EditScreen> {
                       .toList(),
                 ),
               if (_isComposite) ..._buildLinkedTagChips(allTags, recipeMap),
+              const SizedBox(height: 24),
+              // Cook's notes / description
+              _FieldLabel(text: l.detailDescription),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _descriptionController,
+                focusNode: _descriptionFocus,
+                maxLines: null,
+                keyboardType: TextInputType.multiline,
+                textInputAction: TextInputAction.newline,
+                decoration: InputDecoration(
+                  hintText: l.editDescriptionHint,
+                  hintStyle: TextStyle(color: AppColors.of(context).textSecondary),
+                ),
+              ),
+              const SizedBox(height: 24),
+              // Components
+              _buildComponentsSection(allRecipes, recipeMap),
+              const SizedBox(height: 24),
+              // Servings
+              Row(
+                children: [
+                  _FieldLabel(text: l.editServingsLabel),
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: 70,
+                    child: TextField(
+                      controller: _servingsController,
+                      focusNode: _servingsFocus,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        _ServingsRangeFormatter(),
+                      ],
+                      decoration: const InputDecoration(
+                        isDense: true,
+                      ),
+                      style: const TextStyle(fontSize: 14),
+                      textInputAction: TextInputAction.next,
+                      onSubmitted: (_) => _descriptionFocus.requestFocus(),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 24),
               // Ingredients
               _FieldLabel(text: l.editIngredientsLabel),

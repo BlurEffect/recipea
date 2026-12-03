@@ -75,7 +75,19 @@ class _StepsListEditorState extends State<StepsListEditor> {
     _notify();
   }
 
+  bool _stepHasContent(int i) =>
+      _controllers[i].text.isNotEmpty || _imagePaths[i] != null;
+
+  void _clearStep(int i) {
+    _controllers[i].clear();
+    final old = _imagePaths[i];
+    setState(() => _imagePaths[i] = null);
+    if (old != null) widget.onImageRemoved?.call(old);
+    _notify();
+  }
+
   void _notify() {
+    setState(() {});
     final steps = <RecipeStep>[];
     for (int i = 0; i < _controllers.length; i++) {
       final text = _controllers[i].text.trim();
@@ -334,30 +346,33 @@ class _StepsListEditorState extends State<StepsListEditor> {
                     ),
                   ),
                   // Delete × and drag handle stacked in the top-right corner
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (_controllers.length > 1)
+                  if (_controllers.length > 1 || _stepHasContent(i))
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                         GestureDetector(
-                          onTap: () => _removeStep(i),
+                          onTap: _controllers.length > 1
+                              ? () => _removeStep(i)
+                              : () => _clearStep(i),
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
                             child: Icon(Icons.close, size: 16, color: colors.textSecondary),
                           ),
                         ),
-                      Listener(
-                        onPointerDown: (_) =>
-                            FocusManager.instance.primaryFocus?.unfocus(),
-                        child: ReorderableDragStartListener(
-                          index: i,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(2, 8, 6, 4),
-                            child: Icon(Icons.drag_handle, color: colors.divider),
+                        if (_controllers.length > 1)
+                          Listener(
+                            onPointerDown: (_) =>
+                                FocusManager.instance.primaryFocus?.unfocus(),
+                            child: ReorderableDragStartListener(
+                              index: i,
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(2, 8, 6, 4),
+                                child: Icon(Icons.drag_handle, color: colors.divider),
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
                 ],
               ),
             );
