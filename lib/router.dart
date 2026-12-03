@@ -17,6 +17,31 @@ import 'screens/splash/splash_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'widgets/empty_state.dart';
 
+Widget _zoomFadeTransition(
+  BuildContext context,
+  Animation<double> animation,
+  Animation<double> secondaryAnimation,
+  Widget child,
+) {
+  return FadeTransition(
+    opacity: CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOut,
+      reverseCurve: Curves.easeIn,
+    ),
+    child: ScaleTransition(
+      scale: Tween<double>(begin: 0.95, end: 1.0).animate(
+        CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        ),
+      ),
+      child: child,
+    ),
+  );
+}
+
 final GoRouter appRouter = GoRouter(
   initialLocation: '/',
   errorBuilder: (context, state) {
@@ -44,15 +69,25 @@ final GoRouter appRouter = GoRouter(
       routes: [
         GoRoute(
           path: ':id',
-          builder: (context, state) => DetailScreen(
-            recipeId: state.pathParameters['id']!,
+          pageBuilder: (context, state) => CustomTransitionPage<void>(
+            key: state.pageKey,
+            child: DetailScreen(recipeId: state.pathParameters['id']!),
+            transitionDuration: const Duration(milliseconds: 280),
+            reverseTransitionDuration: const Duration(milliseconds: 220),
+            transitionsBuilder: _zoomFadeTransition,
           ),
           routes: [
             GoRoute(
               path: 'edit',
-              builder: (context, state) => EditScreen(
-                recipeId: state.pathParameters['id']!,
-                initialRecipe: state.extra as Recipe?,
+              pageBuilder: (context, state) => CustomTransitionPage<void>(
+                key: state.pageKey,
+                child: EditScreen(
+                  recipeId: state.pathParameters['id']!,
+                  initialRecipe: state.extra as Recipe?,
+                ),
+                transitionDuration: const Duration(milliseconds: 280),
+                reverseTransitionDuration: const Duration(milliseconds: 220),
+                transitionsBuilder: _zoomFadeTransition,
               ),
             ),
           ],

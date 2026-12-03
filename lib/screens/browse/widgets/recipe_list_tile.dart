@@ -52,21 +52,18 @@ class RecipeListTile extends StatelessWidget {
               // Thumbnail
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 8, 0, 8),
-                child: Hero(
-                  tag: 'recipe-image-${recipe.id}',
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadius.button),
-                    child: SizedBox(
-                      width: 80,
-                      height: 80,
-                      child: recipe.imagePath != null
-                          ? Image.file(
-                              File(recipe.imagePath!),
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => _placeholder(colors),
-                            )
-                          : _placeholder(colors),
-                    ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.button),
+                  child: SizedBox(
+                    width: 80,
+                    height: 80,
+                    child: recipe.imagePath != null
+                        ? Image.file(
+                            File(recipe.imagePath!),
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => _placeholder(colors),
+                          )
+                        : _placeholder(colors),
                   ),
                 ),
               ),
