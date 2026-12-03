@@ -590,6 +590,12 @@ abstract class AppLocalizations {
   /// **'PDF export failed: {error}'**
   String detailPdfFailed(String error);
 
+  /// No description provided for @detailContains.
+  ///
+  /// In en, this message translates to:
+  /// **'Contains'**
+  String get detailContains;
+
   /// No description provided for @detailPartOf.
   ///
   /// In en, this message translates to:

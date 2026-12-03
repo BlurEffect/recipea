@@ -287,6 +287,9 @@
     }
   },
 
+  "detailContains": "Enthält",
+  "@detailContains": {},
+
   "detailPartOf": "Teil von",
   "@detailPartOf": {},
 

@@ -285,7 +285,23 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         ));
       }
     }
-    return Wrap(spacing: 8, runSpacing: 6, children: chips);
+    final colors = AppColors.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          AppLocalizations.of(context)!.detailContains.toUpperCase(),
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: colors.textSecondary,
+            letterSpacing: 0.8,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 6, children: chips),
+      ],
+    );
   }
 
   // ── Composite ingredients ──────────────────────────────────────────────────

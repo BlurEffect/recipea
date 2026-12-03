@@ -287,6 +287,9 @@
     }
   },
 
+  "detailContains": "Contains",
+  "@detailContains": {},
+
   "detailPartOf": "Part of",
   "@detailPartOf": {},
 

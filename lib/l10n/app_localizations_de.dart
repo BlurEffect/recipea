@@ -293,6 +293,9 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get detailContains => 'Enthält';
+
+  @override
   String get detailPartOf => 'Teil von';
 
   @override
