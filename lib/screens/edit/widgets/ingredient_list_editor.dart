@@ -129,6 +129,12 @@ class _IngredientListEditorState extends State<IngredientListEditor> {
           physics: const NeverScrollableScrollPhysics(),
           itemCount: _rows.length,
           onReorder: _reorderRow,
+          proxyDecorator: (child, _, animation) => Material(
+            elevation: 4,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            shadowColor: Colors.black26,
+            child: child,
+          ),
           itemBuilder: (_, i) => _buildRow(i),
         ),
         TextButton.icon(

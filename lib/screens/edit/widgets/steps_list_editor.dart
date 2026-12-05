@@ -221,6 +221,12 @@ class _StepsListEditorState extends State<StepsListEditor> {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: _controllers.length,
+          proxyDecorator: (child, _, animation) => Material(
+            elevation: 4,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            shadowColor: Colors.black26,
+            child: child,
+          ),
           onReorder: (oldIndex, newIndex) {
             setState(() {
               if (newIndex > oldIndex) newIndex--;

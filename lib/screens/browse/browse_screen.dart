@@ -292,33 +292,42 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (!_isSelecting) ...[
-              _SearchField(
-                controller: _searchController,
-                query: query,
-                onChanged: (value) =>
-                    ref.read(recipeSearchProvider.notifier).state = value,
-                onClear: _clearSearch,
+            Visibility(
+              visible: !_isSelecting,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _SearchField(
+                    controller: _searchController,
+                    query: query,
+                    onChanged: (value) =>
+                        ref.read(recipeSearchProvider.notifier).state = value,
+                    onClear: _clearSearch,
+                  ),
+                  _TagFilterBar(
+                    filter: filter,
+                    allTags: allTags,
+                    sort: ref.watch(recipeSortProvider),
+                    onAddTags: () => showTagSelectorSheet(
+                      context: context,
+                      currentFilter: filter,
+                      onChanged: (f) =>
+                          ref.read(tagFilterProvider.notifier).setBoth(f),
+                    ),
+                    onRemoveIncluded: (id) =>
+                        ref.read(tagFilterProvider.notifier).toggleIncluded(id),
+                    onRemoveExcluded: (id) =>
+                        ref.read(tagFilterProvider.notifier).toggleExcluded(id),
+                    onClear: () => ref.read(tagFilterProvider.notifier).clear(),
+                    onSort: (opt) =>
+                        ref.read(recipeSortProvider.notifier).state = opt,
+                  ),
+                ],
               ),
-              _TagFilterBar(
-                filter: filter,
-                allTags: allTags,
-                sort: ref.watch(recipeSortProvider),
-                onAddTags: () => showTagSelectorSheet(
-                  context: context,
-                  currentFilter: filter,
-                  onChanged: (f) =>
-                      ref.read(tagFilterProvider.notifier).setBoth(f),
-                ),
-                onRemoveIncluded: (id) =>
-                    ref.read(tagFilterProvider.notifier).toggleIncluded(id),
-                onRemoveExcluded: (id) =>
-                    ref.read(tagFilterProvider.notifier).toggleExcluded(id),
-                onClear: () => ref.read(tagFilterProvider.notifier).clear(),
-                onSort: (opt) =>
-                    ref.read(recipeSortProvider.notifier).state = opt,
-              ),
-            ],
+            ),
             const Divider(height: 1),
             Expanded(
               child: recipes.isEmpty

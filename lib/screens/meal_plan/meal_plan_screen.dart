@@ -242,7 +242,7 @@ class MealPlanScreen extends ConsumerWidget {
                             key: ValueKey('${day}_$slotIndex'),
                             recipe: recipe,
                             slotServings: slot.servings,
-                            onEdit: () => _showRecipePicker(
+                            onEdit: () => _showSlotEditSheet(
                               context,
                               ref,
                               day,
@@ -250,17 +250,8 @@ class MealPlanScreen extends ConsumerWidget {
                               plan,
                               allRecipes,
                             ),
-                            onRemove: () => _confirmRemoveSlot(
-                              context,
-                              ref,
-                              day,
-                              slotIndex,
-                            ),
                             onNavigate: () =>
                                 context.push('/recipes/${recipe.id}'),
-                            onServingsChanged: (servings) => ref
-                                .read(mealPlanProvider.notifier)
-                                .setSlotServings(day, slotIndex, servings),
                           ));
                         }
                         if (rows.isNotEmpty) rows.insert(0, const Divider(height: 1));
@@ -301,7 +292,7 @@ class MealPlanScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _showRecipePicker(
+  Future<void> _showSlotEditSheet(
     BuildContext context,
     WidgetRef ref,
     DateTime day,
@@ -309,7 +300,13 @@ class MealPlanScreen extends ConsumerWidget {
     MealPlan plan,
     List<Recipe> allRecipes,
   ) {
-    final currentSlot = plan.getSlotsForDay(day)[slotIndex];
+    final slot = plan.getSlotsForDay(day)[slotIndex];
+    if (slot == null) return Future.value();
+    final recipe = allRecipes.cast<Recipe?>().firstWhere(
+      (r) => r?.id == slot.recipeId,
+      orElse: () => null,
+    );
+    if (recipe == null) return Future.value();
 
     return showModalBottomSheet(
       context: context,
@@ -318,15 +315,20 @@ class MealPlanScreen extends ConsumerWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
       ),
-      builder: (_) => _RecipePickerSheet(
-        currentRecipeId: currentSlot?.recipeId,
+      builder: (_) => _SlotEditSheet(
+        currentRecipe: recipe,
+        slotServings: slot.servings,
         allRecipes: allRecipes,
-        onPick: (recipe) => ref
+        onServingsChanged: (servings) => ref
             .read(mealPlanProvider.notifier)
-            .setSlotRecipe(day, slotIndex, recipe?.id, recipeTitle: recipe?.title),
-        onRemoveSlot: () => ref
-            .read(mealPlanProvider.notifier)
-            .removeSlot(day, slotIndex),
+            .setSlotServings(day, slotIndex, servings),
+        onPickRecipe: (newRecipe) {
+          ref.read(mealPlanProvider.notifier).setSlotRecipe(
+            day, slotIndex, newRecipe.id, recipeTitle: newRecipe.title,
+          );
+          ref.read(mealPlanProvider.notifier).setSlotServings(day, slotIndex, null);
+        },
+        onRemoveSlot: () => _confirmRemoveSlot(context, ref, day, slotIndex),
       ),
     );
   }
@@ -414,18 +416,14 @@ class _SlotRow extends StatelessWidget {
   final Recipe recipe;
   final int? slotServings;
   final VoidCallback onEdit;
-  final VoidCallback onRemove;
   final VoidCallback onNavigate;
-  final ValueChanged<int?> onServingsChanged;
 
   const _SlotRow({
     super.key,
     required this.recipe,
     required this.slotServings,
     required this.onEdit,
-    required this.onRemove,
     required this.onNavigate,
-    required this.onServingsChanged,
   });
 
   @override
@@ -434,7 +432,6 @@ class _SlotRow extends StatelessWidget {
     final colors = AppColors.of(context);
     final hasImage = recipe.imagePath != null;
     final effectiveServings = slotServings ?? recipe.servings;
-    final hasOverride = slotServings != null && slotServings != recipe.servings;
 
     return InkWell(
       onTap: onNavigate,
@@ -463,39 +460,14 @@ class _SlotRow extends StatelessWidget {
                 children: [
                   Text(
                     recipe.title,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: colors.textPrimary,
-                    ),
+                    style: TextStyle(fontSize: 14, color: colors.textPrimary),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
-                  GestureDetector(
-                    onTap: () =>
-                        _showServingsDialog(context, l, effectiveServings),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          l.detailServings(effectiveServings),
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: hasOverride
-                                ? colors.primary
-                                : colors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(width: 3),
-                        Icon(
-                          Icons.edit_outlined,
-                          size: 11,
-                          color: hasOverride
-                              ? colors.primary
-                              : colors.textSecondary,
-                        ),
-                      ],
-                    ),
+                  Text(
+                    l.detailServings(effectiveServings),
+                    style: TextStyle(fontSize: 12, color: colors.textSecondary),
                   ),
                 ],
               ),
@@ -506,100 +478,12 @@ class _SlotRow extends StatelessWidget {
               onPressed: onEdit,
               tooltip: l.mealPlanChangeRecipe,
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            ),
-            IconButton(
-              icon: const Icon(Icons.close, size: 16),
-              color: colors.textSecondary,
-              onPressed: onRemove,
-              tooltip: l.mealPlanRemoveMeal,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
             ),
           ],
         ),
       ),
     );
-  }
-
-  Future<void> _showServingsDialog(
-      BuildContext context, AppLocalizations l, int current) async {
-    int value = current;
-
-    final result = await showDialog<int?>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: Text(l.mealPlanSetServings),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.remove_circle_outline),
-                    iconSize: 28,
-                    color: value > 1 ? AppColors.of(context).primary : AppColors.of(context).divider,
-                    onPressed: value > 1
-                        ? () => setState(() => value--)
-                        : null,
-                  ),
-                  const SizedBox(width: 16),
-                  Text(
-                    '$value',
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  IconButton(
-                    icon: const Icon(Icons.add_circle_outline),
-                    iconSize: 28,
-                    color: value < 99 ? AppColors.of(context).primary : AppColors.of(context).divider,
-                    onPressed: value < 99
-                        ? () => setState(() => value++)
-                        : null,
-                  ),
-                ],
-              ),
-              Visibility(
-                maintainSize: true,
-                maintainAnimation: true,
-                maintainState: true,
-                visible: recipe.servings != value,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: TextButton(
-                    onPressed: () => Navigator.pop(ctx, recipe.servings),
-                    child: Text(
-                      l.mealPlanResetServings,
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(l.cancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, value),
-              child: Text(l.save),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (result != null) {
-      // null override means "use recipe default"
-      onServingsChanged(result == recipe.servings ? null : result);
-    }
   }
 }
 
@@ -607,13 +491,11 @@ class _RecipePickerSheet extends StatefulWidget {
   final String? currentRecipeId;
   final List<Recipe> allRecipes;
   final void Function(Recipe? recipe) onPick;
-  final VoidCallback? onRemoveSlot;
 
   const _RecipePickerSheet({
     required this.currentRecipeId,
     required this.allRecipes,
     required this.onPick,
-    this.onRemoveSlot,
   });
 
   @override
@@ -690,21 +572,6 @@ class _RecipePickerSheetState extends State<_RecipePickerSheet> {
               ),
             ),
             const Divider(height: 1),
-            if (widget.onRemoveSlot != null) ...[
-              ListTile(
-                leading: Icon(Icons.delete_outline,
-                    size: 20, color: colors.error),
-                title: Text(
-                  l.mealPlanRemoveMeal,
-                  style: TextStyle(color: colors.error),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  widget.onRemoveSlot!();
-                },
-              ),
-              const Divider(height: 1),
-            ],
             Expanded(
               child: filtered.isEmpty
                   ? Center(
@@ -745,6 +612,241 @@ class _RecipePickerSheetState extends State<_RecipePickerSheet> {
                     ),
             ),
           ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _SlotEditSheet extends StatefulWidget {
+  final Recipe currentRecipe;
+  final int? slotServings;
+  final List<Recipe> allRecipes;
+  final ValueChanged<int?> onServingsChanged;
+  final ValueChanged<Recipe> onPickRecipe;
+  final VoidCallback onRemoveSlot;
+
+  const _SlotEditSheet({
+    required this.currentRecipe,
+    required this.slotServings,
+    required this.allRecipes,
+    required this.onServingsChanged,
+    required this.onPickRecipe,
+    required this.onRemoveSlot,
+  });
+
+  @override
+  State<_SlotEditSheet> createState() => _SlotEditSheetState();
+}
+
+class _SlotEditSheetState extends State<_SlotEditSheet> {
+  late int _servings;
+  late TextEditingController _servingsController;
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _servings = widget.slotServings ?? widget.currentRecipe.servings;
+    _servingsController = TextEditingController(text: '$_servings');
+  }
+
+  @override
+  void dispose() {
+    _servingsController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _setServings(int v) {
+    if (v < 1 || v > 99) return;
+    setState(() {
+      _servings = v;
+      _servingsController.text = '$v';
+    });
+    widget.onServingsChanged(v == widget.currentRecipe.servings ? null : v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final colors = AppColors.of(context);
+    final filtered = widget.allRecipes
+        .where((r) =>
+            _query.isEmpty ||
+            r.title.toLowerCase().contains(_query.toLowerCase()))
+        .toList();
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.75,
+      minChildSize: 0.4,
+      maxChildSize: 0.95,
+      expand: false,
+      builder: (context, scrollController) {
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colors.divider,
+                    borderRadius: BorderRadius.circular(AppRadius.dot),
+                  ),
+                ),
+              ),
+              // Servings row
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+                child: Row(
+                  children: [
+                    Text(
+                      l.editServingsLabel,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    if (_servings != widget.currentRecipe.servings) ...[
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: () =>
+                            _setServings(widget.currentRecipe.servings),
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(0, 28),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          textStyle: const TextStyle(fontSize: 12),
+                        ),
+                        child: Text(l.mealPlanResetServings),
+                      ),
+                    ],
+                    const Spacer(),
+                    IconButton(
+                      icon: const Icon(Icons.remove_circle_outline),
+                      iconSize: 24,
+                      color: _servings > 1 ? colors.primary : colors.divider,
+                      onPressed:
+                          _servings > 1 ? () => _setServings(_servings - 1) : null,
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 40, minHeight: 40),
+                    ),
+                    SizedBox(
+                      width: 52,
+                      child: TextField(
+                        controller: _servingsController,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(vertical: 4),
+                          border: InputBorder.none,
+                        ),
+                        onChanged: (v) {
+                          final n = int.tryParse(v.trim());
+                          if (n != null && n >= 1 && n <= 99) {
+                            setState(() => _servings = n);
+                            widget.onServingsChanged(
+                                n == widget.currentRecipe.servings ? null : n);
+                          }
+                        },
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.add_circle_outline),
+                      iconSize: 24,
+                      color:
+                          _servings < 99 ? colors.primary : colors.divider,
+                      onPressed: _servings < 99
+                          ? () => _setServings(_servings + 1)
+                          : null,
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 40, minHeight: 40),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              // Search
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: TextField(
+                  controller: _searchController,
+                  decoration: InputDecoration(
+                    hintText: l.mealPlanSearchRecipes,
+                    prefixIcon: const Icon(Icons.search, size: 20),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                  ),
+                  onChanged: (v) => setState(() => _query = v),
+                ),
+              ),
+              const Divider(height: 1),
+              // Remove meal
+              ListTile(
+                leading: Icon(Icons.delete_outline, size: 20, color: colors.error),
+                title: Text(
+                  l.mealPlanRemoveMeal,
+                  style: TextStyle(color: colors.error),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  widget.onRemoveSlot();
+                },
+              ),
+              const Divider(height: 1),
+              // Recipe list
+              Expanded(
+                child: filtered.isEmpty
+                    ? Center(
+                        child: Text(
+                          l.mealPlanNoResults,
+                          style: TextStyle(color: colors.textSecondary),
+                        ),
+                      )
+                    : ListView.builder(
+                        controller: scrollController,
+                        itemCount: filtered.length,
+                        itemBuilder: (context, index) {
+                          final recipe = filtered[index];
+                          final isCurrent =
+                              recipe.id == widget.currentRecipe.id;
+                          return ListTile(
+                            title: Text(
+                              recipe.title,
+                              style: TextStyle(
+                                fontSize: 15,
+                                color: isCurrent
+                                    ? colors.primary
+                                    : colors.textPrimary,
+                                fontWeight: isCurrent
+                                    ? FontWeight.w600
+                                    : FontWeight.normal,
+                              ),
+                            ),
+                            trailing: isCurrent
+                                ? Icon(Icons.check, color: colors.primary)
+                                : null,
+                            onTap: () {
+                              widget.onPickRecipe(recipe);
+                              Navigator.pop(context);
+                            },
+                          );
+                        },
+                      ),
+              ),
+            ],
           ),
         );
       },
