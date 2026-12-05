@@ -535,6 +535,9 @@
   "mealPlanHistoryUpdated": "Updated",
   "@mealPlanHistoryUpdated": {},
 
+  "mealPlanHistoryNothingThisDay": "Nothing cooked this day",
+  "@mealPlanHistoryNothingThisDay": {},
+
   "detailLastCooked": "Last cooked: {date}",
   "@detailLastCooked": {
     "placeholders": {

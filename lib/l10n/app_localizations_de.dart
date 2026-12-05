@@ -545,6 +545,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mealPlanHistoryUpdated => 'Aktualisiert';
 
   @override
+  String get mealPlanHistoryNothingThisDay => 'An diesem Tag nichts gekocht';
+
+  @override
   String detailLastCooked(String date) {
     return 'Zuletzt gekocht: $date';
   }

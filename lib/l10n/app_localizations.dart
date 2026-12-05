@@ -1046,6 +1046,12 @@ abstract class AppLocalizations {
   /// **'Updated'**
   String get mealPlanHistoryUpdated;
 
+  /// No description provided for @mealPlanHistoryNothingThisDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing cooked this day'**
+  String get mealPlanHistoryNothingThisDay;
+
   /// No description provided for @detailLastCooked.
   ///
   /// In en, this message translates to:

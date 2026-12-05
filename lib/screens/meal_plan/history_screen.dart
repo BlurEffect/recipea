@@ -23,6 +23,13 @@ class MealPlanHistoryScreen extends ConsumerWidget {
     final allRecipes = ref.watch(recipeListProvider);
     final recipeMap = {for (final r in allRecipes) r.id: r};
 
+    // Build a date-keyed map (yyyy-MM-dd) for O(1) day lookups.
+    // History list is newest-first, so map key order is newest-first.
+    final historyMap = <String, List<MealSlot>>{};
+    for (final (date, slots) in history) {
+      historyMap[_dateKey(date)] = slots;
+    }
+
     final colors = AppColors.of(context);
     return Scaffold(
       backgroundColor: colors.background,
@@ -32,363 +39,361 @@ class MealPlanHistoryScreen extends ConsumerWidget {
               icon: Icons.history_outlined,
               message: l.mealPlanHistoryEmpty,
             )
-          : _HistoryList(history: history, recipeMap: recipeMap, locale: locale),
+          : _CalendarHistoryView(
+              historyMap: historyMap,
+              recipeMap: recipeMap,
+              locale: locale,
+            ),
     );
   }
 }
 
-// ── Accordion list with month-chip navigation ─────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────────────────────
 
-class _HistoryList extends StatefulWidget {
-  final List<(DateTime, List<MealSlot>)> history;
+String _dateKey(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+DateTime _mondayOf(DateTime d) => d.subtract(Duration(days: d.weekday - 1));
+
+// ── Calendar + day-detail view ────────────────────────────────────────────────
+
+class _CalendarHistoryView extends StatefulWidget {
+  final Map<String, List<MealSlot>> historyMap;
   final Map<String, Recipe> recipeMap;
   final String locale;
 
-  const _HistoryList({
-    required this.history,
+  const _CalendarHistoryView({
+    required this.historyMap,
     required this.recipeMap,
     required this.locale,
   });
 
   @override
-  State<_HistoryList> createState() => _HistoryListState();
+  State<_CalendarHistoryView> createState() => _CalendarHistoryViewState();
 }
 
-class _HistoryListState extends State<_HistoryList> {
-  String? _expandedMonthKey;
-  final _scrollController = ScrollController();
-  final _chipScrollController = ScrollController();
-  final _chipKeys = <String, GlobalKey>{};
-
-  // Estimated heights for scroll offset calculation.
-  // Month header is an InkWell with 14px vert padding + ~20px text = ~48px.
-  static const double _kMonthHeaderHeight = 48.0;
-  // Year divider row: 32px top padding + ~16px text + 8px bottom = ~56px.
-  static const double _kYearDividerHeight = 48.0;
+class _CalendarHistoryViewState extends State<_CalendarHistoryView> {
+  late DateTime _selectedDate;
+  late DateTime _weekStart;
 
   @override
-  void dispose() {
-    _scrollController.dispose();
-    _chipScrollController.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    // Start on the most recent day that has history.
+    final firstKey = widget.historyMap.keys.first;
+    final parts = firstKey.split('-');
+    _selectedDate = DateTime(
+        int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
+    _weekStart = _mondayOf(_selectedDate);
   }
 
-  // ── Data grouping ───────────────────────────────────────────────────────────
+  bool get _canGoForward {
+    final today = DateTime.now();
+    final todayMidnight = DateTime(today.year, today.month, today.day);
+    // Allow forward only if the next week's Monday is not after today.
+    return !_weekStart.add(const Duration(days: 7)).isAfter(todayMidnight);
+  }
 
-  Map<String, List<(DateTime, List<MealSlot>)>> _buildByMonth() {
-    final map = <String, List<(DateTime, List<MealSlot>)>>{};
-    for (final entry in widget.history) {
-      final d = entry.$1;
-      final key = '${d.year}-${d.month.toString().padLeft(2, '0')}';
-      map.putIfAbsent(key, () => []).add(entry);
+  void _prevWeek() =>
+      setState(() => _weekStart = _weekStart.subtract(const Duration(days: 7)));
+
+  void _nextWeek() {
+    if (_canGoForward) {
+      setState(() => _weekStart = _weekStart.add(const Duration(days: 7)));
     }
-    return map; // preserves insertion order = newest first
   }
 
-  // ── Accordion interaction ───────────────────────────────────────────────────
+  void _showMonthYearPicker() {
+    int pickerYear = _weekStart.year;
+    final monthsWithData = widget.historyMap.keys
+        .map((k) => k.substring(0, 7))
+        .toSet();
+    final today = DateTime.now();
 
-  void _expandMonth(String key, List<String> monthKeys) {
-    setState(() => _expandedMonthKey = key);
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) {
+          final colors = AppColors.of(context);
+          final canGoNextYear =
+              pickerYear < today.year;
+          return AlertDialog(
+            contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Year navigation
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.chevron_left),
+                      onPressed: () => setLocal(() => pickerYear--),
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 40, minHeight: 40),
+                    ),
+                    Text(
+                      '$pickerYear',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(
+                        Icons.chevron_right,
+                        color: canGoNextYear ? null : colors.divider,
+                      ),
+                      onPressed: canGoNextYear
+                          ? () => setLocal(() => pickerYear++)
+                          : null,
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 40, minHeight: 40),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                // Month grid
+                GridView.count(
+                  crossAxisCount: 3,
+                  shrinkWrap: true,
+                  mainAxisSpacing: 4,
+                  crossAxisSpacing: 4,
+                  childAspectRatio: 2.4,
+                  children: List.generate(12, (i) {
+                    final m = i + 1;
+                    final isFuture = DateTime(pickerYear, m)
+                        .isAfter(DateTime(today.year, today.month));
+                    final monthKey =
+                        '$pickerYear-${m.toString().padLeft(2, '0')}';
+                    final hasData = monthsWithData.contains(monthKey);
+                    final isSelected = pickerYear == _weekStart.year &&
+                        m == _weekStart.month;
+                    final label = DateFormat.MMM(widget.locale)
+                        .format(DateTime(pickerYear, m));
 
-    // Compute target scroll offset: all months above key are collapsed
-    // (just headers + year dividers), so we can sum exact fixed heights.
-    double offset = 0;
-    int? lastYear;
-    for (final mk in monthKeys) {
-      final year = int.parse(mk.split('-')[0]);
-      if (lastYear != null && year != lastYear) {
-        offset += _kYearDividerHeight;
-      }
-      lastYear = year;
-      if (mk == key) break;
-      offset += _kMonthHeaderHeight;
-    }
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          offset.clamp(0.0, _scrollController.position.maxScrollExtent),
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
-        );
-      }
-      final chipContext = _chipKeys[key]?.currentContext;
-      if (chipContext != null) {
-        Scrollable.ensureVisible(
-          chipContext,
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
-          alignment: 0.5,
-        );
-      }
-    });
+                    return GestureDetector(
+                      onTap: isFuture
+                          ? null
+                          : () {
+                              Navigator.pop(ctx);
+                              setState(() {
+                                final target = DateTime(pickerYear, m, 1);
+                                _weekStart = _mondayOf(target);
+                                _selectedDate = target;
+                              });
+                            },
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? colors.primary
+                              : hasData
+                                  ? colors.primary.withValues(alpha: 0.08)
+                                  : Colors.transparent,
+                          borderRadius:
+                              BorderRadius.circular(AppRadius.button),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: isSelected || hasData
+                                ? FontWeight.w600
+                                : FontWeight.normal,
+                            color: isFuture
+                                ? colors.divider
+                                : isSelected
+                                    ? Colors.white
+                                    : hasData
+                                        ? colors.primary
+                                        : colors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
-
-  // ── Flat item list ──────────────────────────────────────────────────────────
-
-  List<_Item> _buildItems(
-    Map<String, List<(DateTime, List<MealSlot>)>> byMonth,
-    List<String> monthKeys,
-  ) {
-    final items = <_Item>[];
-    int? lastYear;
-    for (final key in monthKeys) {
-      final year = int.parse(key.split('-')[0]);
-      if (lastYear != null && year != lastYear) {
-        items.add(_YearItem(year));
-      }
-      lastYear = year;
-      final isExpanded = key == _expandedMonthKey;
-      items.add(_MonthHeaderItem(key, isExpanded));
-      if (isExpanded) {
-        for (final entry in byMonth[key]!) {
-          items.add(_DayItem(entry.$1, entry.$2));
-        }
-      }
-    }
-    return items;
-  }
-
-  // ── Build ───────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
-    final byMonth = _buildByMonth();
-    final monthKeys = byMonth.keys.toList();
-
-    // Initialise / repair expanded key.
-    if (_expandedMonthKey == null && monthKeys.isNotEmpty) {
-      _expandedMonthKey = monthKeys.first;
-    } else if (_expandedMonthKey != null &&
-        !byMonth.containsKey(_expandedMonthKey)) {
-      _expandedMonthKey = monthKeys.isNotEmpty ? monthKeys.first : null;
-    }
-
-    final items = _buildItems(byMonth, monthKeys);
+    final l = AppLocalizations.of(context)!;
+    final colors = AppColors.of(context);
+    final slots = widget.historyMap[_dateKey(_selectedDate)];
 
     return Column(
       children: [
-        _buildChipStrip(monthKeys),
-        const Divider(height: 1),
-        Expanded(
-          child: ListView.builder(
-            controller: _scrollController,
-            padding: const EdgeInsets.only(bottom: 24),
-            itemCount: items.length,
-            itemBuilder: (context, index) =>
-                _buildItem(context, items[index], byMonth, monthKeys),
+        // ── Week strip ──────────────────────────────────────────────────────
+        Container(
+          color: colors.surface,
+          padding: const EdgeInsets.fromLTRB(0, 10, 0, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Month/year label — tappable to open picker
+              GestureDetector(
+                onTap: _showMonthYearPicker,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        DateFormat.yMMMM(widget.locale).format(_weekStart),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(Icons.arrow_drop_down,
+                          size: 18, color: colors.textSecondary),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              // Day columns with prev/next arrows
+              Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.chevron_left, size: 20),
+                    onPressed: _prevWeek,
+                    padding: EdgeInsets.zero,
+                    constraints:
+                        const BoxConstraints(minWidth: 36, minHeight: 44),
+                  ),
+                  Expanded(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: List.generate(7, (i) {
+                        final day = _weekStart.add(Duration(days: i));
+                        final key = _dateKey(day);
+                        final isSelected = key == _dateKey(_selectedDate);
+                        final hasHistory = widget.historyMap.containsKey(key);
+                        final dayInitial = DateFormat.E(widget.locale)
+                            .format(day)
+                            .substring(0, 1)
+                            .toUpperCase();
+
+                        return GestureDetector(
+                          onTap: () => setState(() => _selectedDate = day),
+                          child: SizedBox(
+                            width: 36,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  dayInitial,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: isSelected
+                                        ? colors.primary
+                                        : colors.textSecondary,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w600
+                                        : FontWeight.normal,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: isSelected
+                                      ? BoxDecoration(
+                                          color: colors.primary,
+                                          shape: BoxShape.circle,
+                                        )
+                                      : null,
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    '${day.day}',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: isSelected
+                                          ? FontWeight.bold
+                                          : FontWeight.normal,
+                                      color: isSelected
+                                          ? Colors.white
+                                          : colors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Container(
+                                  width: 4,
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    color: hasHistory
+                                        ? colors.primary
+                                        : Colors.transparent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      Icons.chevron_right,
+                      size: 20,
+                      color: _canGoForward ? colors.textPrimary : colors.divider,
+                    ),
+                    onPressed: _canGoForward ? _nextWeek : null,
+                    padding: EdgeInsets.zero,
+                    constraints:
+                        const BoxConstraints(minWidth: 36, minHeight: 44),
+                  ),
+                ],
+              ),
+            ],
           ),
+        ),
+        const Divider(height: 1),
+        // ── Day detail ──────────────────────────────────────────────────────
+        Expanded(
+          child: (slots == null || slots.isEmpty)
+              ? Center(
+                  child: Text(
+                    l.mealPlanHistoryNothingThisDay,
+                    style:
+                        TextStyle(color: colors.textSecondary, fontSize: 14),
+                  ),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  itemCount: slots.length,
+                  separatorBuilder: (_, __) => Divider(
+                    height: 1,
+                    indent: 16,
+                    endIndent: 16,
+                    color: colors.divider,
+                  ),
+                  itemBuilder: (context, index) => _HistoryTile(
+                    slot: slots[index],
+                    slotDate: _selectedDate,
+                    recipeMap: widget.recipeMap,
+                  ),
+                ),
         ),
       ],
     );
   }
-
-  Widget _buildItem(
-    BuildContext context,
-    _Item item,
-    Map<String, List<(DateTime, List<MealSlot>)>> byMonth,
-    List<String> monthKeys,
-  ) {
-    if (item is _YearItem) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
-        child: Row(children: [
-          const Expanded(child: Divider()),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Text(
-              '${item.year}',
-              style: TextStyle(
-                fontSize: 11,
-                color: AppColors.of(context).textSecondary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          const Expanded(child: Divider()),
-        ]),
-      );
-    }
-
-    if (item is _MonthHeaderItem) {
-      final parts = item.key.split('-');
-      final year = int.parse(parts[0]);
-      final month = int.parse(parts[1]);
-      final label = DateFormat.MMMM(widget.locale).format(DateTime(year, month));
-      final dayCount = byMonth[item.key]!.length;
-
-      return InkWell(
-        onTap: () => _expandMonth(item.key, monthKeys),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(children: [
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.of(context).textPrimary,
-                ),
-              ),
-            ),
-            Text(
-              '$dayCount',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.of(context).textSecondary,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Icon(
-              item.expanded ? Icons.expand_less : Icons.expand_more,
-              size: 20,
-              color: AppColors.of(context).textSecondary,
-            ),
-          ]),
-        ),
-      );
-    }
-
-    final entry = item as _DayItem;
-    final dayLabel = DateFormat.MMMEd(widget.locale).format(entry.date);
-    final colors = AppColors.of(context);
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: colors.divider),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-            child: Text(
-              dayLabel,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: colors.textSecondary,
-              ),
-            ),
-          ),
-          Divider(height: 1, color: colors.divider),
-          ...entry.slots.map(
-            (slot) => _HistoryTile(
-              slot: slot,
-              slotDate: entry.date,
-              recipeMap: widget.recipeMap,
-            ),
-          ),
-          const SizedBox(height: 4),
-        ],
-      ),
-    );
-  }
-
-  // ── Month chip strip ────────────────────────────────────────────────────────
-
-  Widget _buildChipStrip(List<String> monthKeys) {
-    final chips = <Widget>[];
-    int? lastYear;
-
-    for (int i = 0; i < monthKeys.length; i++) {
-      final key = monthKeys[i];
-      final parts = key.split('-');
-      final year = int.parse(parts[0]);
-      final month = int.parse(parts[1]);
-
-      // Year label before the first month of each year.
-      if (year != lastYear) {
-        if (chips.isNotEmpty) chips.add(const SizedBox(width: 6));
-        chips.add(Center(
-          child: Text(
-            '$year',
-            style: TextStyle(
-              fontSize: 10,
-              color: AppColors.of(context).textSecondary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ));
-        chips.add(const SizedBox(width: 6));
-        lastYear = year;
-      }
-
-      final isSelected = key == _expandedMonthKey;
-      final label =
-          DateFormat.MMM(widget.locale).format(DateTime(year, month));
-
-      final chipKey = _chipKeys.putIfAbsent(key, GlobalKey.new);
-      chips.add(
-        GestureDetector(
-          onTap: () => _expandMonth(key, monthKeys),
-          child: AnimatedContainer(
-            key: chipKey,
-            duration: const Duration(milliseconds: 200),
-            margin: const EdgeInsets.only(right: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: isSelected ? AppColors.of(context).primary : Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isSelected ? AppColors.of(context).primary : AppColors.of(context).divider,
-              ),
-            ),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight:
-                    isSelected ? FontWeight.w600 : FontWeight.normal,
-                color: isSelected ? Colors.white : AppColors.of(context).textSecondary,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return SizedBox(
-      height: 44,
-      child: ListView(
-        controller: _chipScrollController,
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        children: chips,
-      ),
-    );
-  }
-}
-
-// ── Item types ────────────────────────────────────────────────────────────────
-
-abstract class _Item {}
-
-class _YearItem extends _Item {
-  final int year;
-  _YearItem(this.year);
-}
-
-class _MonthHeaderItem extends _Item {
-  final String key;
-  final bool expanded;
-  _MonthHeaderItem(this.key, this.expanded);
-}
-
-class _DayItem extends _Item {
-  final DateTime date;
-  final List<MealSlot> slots;
-  _DayItem(this.date, this.slots);
 }
 
 // ── Single history tile ───────────────────────────────────────────────────────
@@ -441,16 +446,14 @@ class _HistoryTile extends StatelessWidget {
     }
 
     final content = Padding(
-      padding: const EdgeInsets.fromLTRB(14, 7, 14, 7),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Row(children: [
         Expanded(
           child: Text(
             title,
             style: TextStyle(
               fontSize: 14,
-              color: recipe == null
-                  ? colors.textSecondary
-                  : colors.textPrimary,
+              color: recipe == null ? colors.textSecondary : colors.textPrimary,
             ),
           ),
         ),
@@ -464,10 +467,7 @@ class _HistoryTile extends StatelessWidget {
             ),
             child: Text(
               badge,
-              style: TextStyle(
-                fontSize: 10,
-                color: badgeFg,
-              ),
+              style: TextStyle(fontSize: 10, color: badgeFg),
             ),
           ),
         ],
