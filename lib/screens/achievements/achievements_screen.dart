@@ -474,27 +474,31 @@ class _CharacterDetailDialog extends ConsumerWidget {
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
-      child: Container(
+      child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 280),
-        decoration: BoxDecoration(
-          color: character.color,
-          borderRadius: BorderRadius.circular(AppRadius.card + 4),
-          border: isFavorite ? Border.all(color: Colors.amber, width: 3) : null,
-          boxShadow: [
-            BoxShadow(
-              color: character.color.withValues(alpha: 0.5),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
+        child: AspectRatio(
+          aspectRatio: 0.78,
+          child: Container(
+            decoration: BoxDecoration(
+              color: character.color,
+              borderRadius: BorderRadius.circular(AppRadius.card + 4),
+              border: isFavorite ? Border.all(color: Colors.amber, width: 3) : null,
+              boxShadow: [
+                BoxShadow(
+                  color: character.color.withValues(alpha: 0.5),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 36, 24, 28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 36, 24, 28),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
                   // Large avatar
                   Container(
                     width: 88,
@@ -545,34 +549,37 @@ class _CharacterDetailDialog extends ConsumerWidget {
                     textAlign: TextAlign.center,
                   ),
                 ],
-              ),
-            ),
-            // Star button — top-right
-            Positioned(
-              top: 6,
-              right: 6,
-              child: IconButton(
-                icon: Icon(
-                  isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
-                  color: isFavorite ? Colors.amber : Colors.white.withValues(alpha: 0.6),
-                  size: 26,
+                    ),
+                  ),
                 ),
-                onPressed: isFavorite
-                    ? null
-                    : () {
-                        ref
-                            .read(achievementProvider.notifier)
-                            .setFavorite(character.id);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(l.achievementsNowFavorite(character.name)),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      },
-              ),
+                // Star button — top-right
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: IconButton(
+                    icon: Icon(
+                      isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
+                      color: isFavorite ? Colors.amber : Colors.white.withValues(alpha: 0.6),
+                      size: 26,
+                    ),
+                    onPressed: isFavorite
+                        ? null
+                        : () {
+                            ref
+                                .read(achievementProvider.notifier)
+                                .setFavorite(character.id);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(l.achievementsNowFavorite(character.name)),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          },
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -590,36 +597,41 @@ class _LockedDetailDialog extends StatelessWidget {
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
-      child: Container(
+      child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 260),
-        decoration: BoxDecoration(
-          color: colors.achievementLockedBackground,
-          borderRadius: BorderRadius.circular(AppRadius.card + 4),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.15),
-              blurRadius: 20,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(28, 32, 28, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.lock_outline, size: 48, color: colors.textSecondary),
-              const SizedBox(height: 20),
-              Text(
-                character.unlockCondition,
-                style: TextStyle(
-                  fontSize: 15,
-                  color: colors.textPrimary,
-                  height: 1.4,
+        child: AspectRatio(
+          aspectRatio: 0.78,
+          child: Container(
+            decoration: BoxDecoration(
+              color: colors.achievementLockedBackground,
+              borderRadius: BorderRadius.circular(AppRadius.card + 4),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.15),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
                 ),
-                textAlign: TextAlign.center,
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(28, 32, 28, 28),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.lock_outline, size: 48, color: colors.textSecondary),
+                  const SizedBox(height: 20),
+                  Text(
+                    character.unlockCondition,
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: colors.textPrimary,
+                      height: 1.4,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

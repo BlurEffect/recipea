@@ -1047,6 +1047,13 @@ class _EditScreenState extends ConsumerState<EditScreen> {
           ReorderableListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
+            proxyDecorator: (child, _, animation) => Material(
+              elevation: 4,
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              shadowColor: Colors.black26,
+              child: child,
+            ),
             itemCount: _componentOrder.length,
             onReorder: _reorderComponent,
             itemBuilder: (ctx, i) {
@@ -1172,6 +1179,13 @@ class _EditScreenState extends ConsumerState<EditScreen> {
           ReorderableListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
+            proxyDecorator: (child, _, animation) => Material(
+              elevation: 4,
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              shadowColor: Colors.black26,
+              child: child,
+            ),
             itemCount: ordered.length,
             onReorder: (oldIndex, newIndex) =>
                 _reorderCompositeStep(oldIndex, newIndex, ordered, allRecipes),
@@ -1215,7 +1229,8 @@ class _EditScreenState extends ConsumerState<EditScreen> {
     required String? sourceTitle,
   }) {
     final l = AppLocalizations.of(context)!;
-    final badgeColor = color ?? AppColors.of(context).primary;
+    final colors = AppColors.of(context);
+    final badgeColor = color ?? colors.primary;
     final badge = Container(
       width: 28,
       height: 28,
@@ -1240,8 +1255,8 @@ class _EditScreenState extends ConsumerState<EditScreen> {
       child: ReorderableDragStartListener(
         index: index,
         child: Padding(
-          padding: const EdgeInsets.only(top: 8, left: 4, right: 4),
-          child: Icon(Icons.drag_handle, color: AppColors.of(context).divider),
+          padding: const EdgeInsets.fromLTRB(2, 8, 6, 4),
+          child: Icon(Icons.drag_handle, color: colors.divider),
         ),
       ),
     );
@@ -1251,19 +1266,18 @@ class _EditScreenState extends ConsumerState<EditScreen> {
       final stepImagePath = _ownStepImageMap[entry.step.id];
       return Container(
         key: key,
+        margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
-          border: Border(
-            left: BorderSide(
-              color: AppColors.of(context).primary.withValues(alpha: 0.25),
-              width: 3,
-            ),
-          ),
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          border: Border.all(color: colors.divider),
         ),
+        padding: const EdgeInsets.fromLTRB(10, 8, 4, 10),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.only(left: 8, top: 12, right: 12),
+              padding: const EdgeInsets.only(top: 10, right: 10),
               child: badge,
             ),
             Expanded(
@@ -1284,12 +1298,12 @@ class _EditScreenState extends ConsumerState<EditScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        GestureDetector(
-                          onTap: () => _pickOwnStepImage(entry.step.id, context),
-                          child: Padding(
-                            padding: const EdgeInsets.all(6),
-                            child: Icon(Icons.edit_outlined, size: 16, color: AppColors.of(context).textSecondary),
-                          ),
+                        IconButton(
+                          icon: Icon(Icons.edit_outlined, size: 16, color: colors.textSecondary),
+                          onPressed: () => _pickOwnStepImage(entry.step.id, context),
+                          tooltip: l.edit,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                         ),
                       ],
                     ),
@@ -1311,7 +1325,7 @@ class _EditScreenState extends ConsumerState<EditScreen> {
                       icon: const Icon(Icons.add_photo_alternate_outlined, size: 16),
                       label: Text(l.editAddPhoto),
                       style: TextButton.styleFrom(
-                        foregroundColor: AppColors.of(context).textSecondary,
+                        foregroundColor: colors.textSecondary,
                         padding: EdgeInsets.zero,
                         minimumSize: const Size(0, 28),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1321,45 +1335,50 @@ class _EditScreenState extends ConsumerState<EditScreen> {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: IconButton(
-                icon: const Icon(Icons.remove_circle_outline, size: 20),
-                color: AppColors.of(context).textSecondary,
-                onPressed: () => _deleteOwnStep(entry.step.id),
-                padding: const EdgeInsets.only(left: 8),
-                constraints: const BoxConstraints(),
-              ),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GestureDetector(
+                  onTap: () => _deleteOwnStep(entry.step.id),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
+                    child: Icon(Icons.close, size: 16, color: colors.textSecondary),
+                  ),
+                ),
+                dragHandle,
+              ],
             ),
-            dragHandle,
           ],
         ),
       );
     } else {
       return Container(
         key: key,
+        margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
           color: color?.withValues(alpha: 0.08),
-          border: color != null
-              ? Border(left: BorderSide(color: color, width: 3))
-              : null,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          border: Border.all(
+            color: color?.withValues(alpha: 0.35) ?? colors.divider,
+          ),
         ),
+        padding: const EdgeInsets.fromLTRB(10, 8, 4, 10),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.only(left: 8, top: 12, right: 12),
+              padding: const EdgeInsets.only(top: 10, right: 10),
               child: badge,
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       entry.step.instruction,
-                      style: const TextStyle(fontSize: 16),
+                      style: const TextStyle(fontSize: 14),
                     ),
                     if (sourceTitle != null)
                       Padding(
@@ -1368,7 +1387,7 @@ class _EditScreenState extends ConsumerState<EditScreen> {
                           l.detailFromComponent(sourceTitle),
                           style: TextStyle(
                             fontSize: 12,
-                            color: color ?? AppColors.of(context).textSecondary,
+                            color: color ?? colors.textSecondary,
                             fontStyle: FontStyle.italic,
                           ),
                         ),

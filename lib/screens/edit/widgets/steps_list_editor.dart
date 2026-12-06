@@ -223,6 +223,7 @@ class _StepsListEditorState extends State<StepsListEditor> {
           itemCount: _controllers.length,
           proxyDecorator: (child, _, animation) => Material(
             elevation: 4,
+            color: Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadius.card),
             shadowColor: Colors.black26,
             child: child,

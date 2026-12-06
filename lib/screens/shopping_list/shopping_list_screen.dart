@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../data/seed_data.dart';
+import '../../theme/app_radius.dart';
 import '../../utils/quantity_format.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/shopping_item.dart';
@@ -140,6 +141,13 @@ class ShoppingListScreen extends ConsumerWidget {
           : ReorderableListView.builder(
               key: ValueKey(shoppingList.generatedAt?.millisecondsSinceEpoch ?? 0),
               padding: const EdgeInsets.symmetric(vertical: 8),
+              proxyDecorator: (child, _, animation) => Material(
+                elevation: 4,
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                shadowColor: Colors.black26,
+                child: child,
+              ),
               itemCount: items.length,
               onReorder: (oldIndex, newIndex) => ref
                   .read(shoppingListProvider.notifier)

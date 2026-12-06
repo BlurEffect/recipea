@@ -195,6 +195,13 @@
   "browseExportSelected": "Export selected",
   "@browseExportSelected": {},
 
+  "browseExportSelectedTitle": "Export {count} recipes?",
+  "@browseExportSelectedTitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
   "browseDeleteSelected": "Delete selected",
   "@browseDeleteSelected": {},
 

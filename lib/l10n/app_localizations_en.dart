@@ -210,6 +210,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get browseExportSelected => 'Export selected';
 
   @override
+  String browseExportSelectedTitle(int count) {
+    return 'Export $count recipes?';
+  }
+
+  @override
   String get browseDeleteSelected => 'Delete selected';
 
   @override

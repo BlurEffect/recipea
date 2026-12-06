@@ -446,6 +446,12 @@ abstract class AppLocalizations {
   /// **'Export selected'**
   String get browseExportSelected;
 
+  /// No description provided for @browseExportSelectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export {count} recipes?'**
+  String browseExportSelectedTitle(int count);
+
   /// No description provided for @browseDeleteSelected.
   ///
   /// In en, this message translates to:

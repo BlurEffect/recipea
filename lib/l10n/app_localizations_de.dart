@@ -210,6 +210,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get browseExportSelected => 'Auswahl exportieren';
 
   @override
+  String browseExportSelectedTitle(int count) {
+    return '$count Rezepte exportieren?';
+  }
+
+  @override
   String get browseDeleteSelected => 'Auswahl löschen';
 
   @override

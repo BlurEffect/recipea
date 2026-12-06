@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../data/tag_definitions.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/recipe.dart';
 import '../../providers/category_providers.dart';
 import '../../providers/custom_tag_providers.dart';
 import '../../providers/meal_plan_providers.dart';
@@ -76,8 +77,117 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     });
   }
 
+  /// Shows a review dialog listing [initial] recipes with per-item × removal.
+  /// Returns the confirmed subset, or null if cancelled.
+  Future<List<Recipe>?> _showSelectionReviewDialog({
+    required BuildContext context,
+    required List<Recipe> initial,
+    required bool isDelete,
+  }) {
+    final l = AppLocalizations.of(context)!;
+    final colors = AppColors.of(context);
+    final pending = List<Recipe>.from(initial);
+
+    return showDialog<List<Recipe>>(
+      context: context,
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setLocal) {
+          return AlertDialog(
+            title: Text(
+              isDelete
+                  ? l.browseDeleteSelectedTitle(pending.length)
+                  : l.browseExportSelectedTitle(pending.length),
+            ),
+            contentPadding: const EdgeInsets.fromLTRB(0, 12, 0, 0),
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 320),
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: pending.length,
+                itemBuilder: (_, i) {
+                  final recipe = pending[i];
+                  return ListTile(
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                    leading: recipe.imagePath != null
+                        ? ClipRRect(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.button),
+                            child: Image.file(
+                              File(recipe.imagePath!),
+                              width: 40,
+                              height: 40,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => _recipePlaceholder(colors),
+                            ),
+                          )
+                        : _recipePlaceholder(colors),
+                    title: Text(recipe.title,
+                        style: const TextStyle(fontSize: 14)),
+                    trailing: GestureDetector(
+                      onTap: () => setLocal(() => pending.removeAt(i)),
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Icon(Icons.close,
+                            size: 16, color: colors.textSecondary),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(l.cancel),
+              ),
+              TextButton(
+                onPressed: pending.isEmpty
+                    ? null
+                    : () => Navigator.pop(ctx, List<Recipe>.from(pending)),
+                child: Text(
+                  isDelete ? l.delete : l.browseExportSelected,
+                  style: TextStyle(
+                    color: pending.isEmpty
+                        ? null
+                        : isDelete
+                            ? colors.error
+                            : colors.primary,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _recipePlaceholder(AppColors colors) => Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: colors.primary.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(AppRadius.button),
+        ),
+        child: Icon(Icons.restaurant_outlined,
+            size: 20, color: colors.primary.withValues(alpha: 0.4)),
+      );
+
   Future<void> _exportSelected(BuildContext context) async {
-    final ids = _selectedIds.toList();
+    final allRecipes = ref.read(recipeListProvider);
+    final selected = allRecipes
+        .where((r) => _selectedIds.contains(r.id))
+        .toList();
+
+    final confirmed = await _showSelectionReviewDialog(
+      context: context,
+      initial: selected,
+      isDelete: false,
+    );
+    if (confirmed == null || !context.mounted) return;
+
+    final ids = confirmed.map((r) => r.id).toList();
     final dismiss = _showExportLoading(context);
     try {
       final repo = ref.read(recipeRepositoryProvider);
@@ -105,32 +215,22 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
   }
 
   Future<void> _deleteSelected(BuildContext context) async {
-    final l = AppLocalizations.of(context)!;
-    final count = _selectedIds.length;
-    final confirmed = await showDialog<bool>(
+    final allRecipes = ref.read(recipeListProvider);
+    final selected = allRecipes
+        .where((r) => _selectedIds.contains(r.id))
+        .toList();
+
+    final confirmed = await _showSelectionReviewDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        title: Text(l.browseDeleteSelectedTitle(count)),
-        content: Text(l.browseDeleteSelectedBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              l.delete,
-              style: TextStyle(color: AppColors.of(context).error),
-            ),
-          ),
-        ],
-      ),
+      initial: selected,
+      isDelete: true,
     );
-    if (confirmed == true && context.mounted) {
-      await ref.read(recipeListProvider.notifier).deleteAll(_selectedIds.toList());
-      _exitSelectionMode();
-    }
+    if (confirmed == null || !context.mounted) return;
+
+    await ref
+        .read(recipeListProvider.notifier)
+        .deleteAll(confirmed.map((r) => r.id).toList());
+    _exitSelectionMode();
   }
 
   @override
@@ -237,23 +337,10 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
               actions: [
                 PopupMenuButton<String>(
                   onSelected: (value) {
-                    if (value == 'select') {
-                      setState(() => _isSelecting = true);
-                    }
                     if (value == 'export') _exportAll(context, ref);
                     if (value == 'import') _importRecipes(context, ref);
                   },
                   itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: 'select',
-                      child: Row(
-                        children: [
-                          const Icon(Icons.check_circle_outline, size: 20),
-                          const SizedBox(width: 12),
-                          Text(l.browseSelectRecipes),
-                        ],
-                      ),
-                    ),
                     PopupMenuItem(
                       value: 'export',
                       child: Row(
@@ -282,7 +369,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
       floatingActionButton: _isSelecting
           ? null
           : FloatingActionButton(
-              onPressed: () => context.go('/recipes/new/edit'),
+              onPressed: () => context.push('/recipes/new/edit'),
               tooltip: l.create,
               child: const Icon(Icons.add),
             ),
@@ -292,41 +379,35 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Visibility(
-              visible: !_isSelecting,
-              maintainSize: true,
-              maintainAnimation: true,
-              maintainState: true,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _SearchField(
-                    controller: _searchController,
-                    query: query,
-                    onChanged: (value) =>
-                        ref.read(recipeSearchProvider.notifier).state = value,
-                    onClear: _clearSearch,
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _SearchField(
+                  controller: _searchController,
+                  query: query,
+                  onChanged: (value) =>
+                      ref.read(recipeSearchProvider.notifier).state = value,
+                  onClear: _clearSearch,
+                ),
+                _TagFilterBar(
+                  filter: filter,
+                  allTags: allTags,
+                  sort: ref.watch(recipeSortProvider),
+                  onAddTags: () => showTagSelectorSheet(
+                    context: context,
+                    currentFilter: filter,
+                    onChanged: (f) =>
+                        ref.read(tagFilterProvider.notifier).setBoth(f),
                   ),
-                  _TagFilterBar(
-                    filter: filter,
-                    allTags: allTags,
-                    sort: ref.watch(recipeSortProvider),
-                    onAddTags: () => showTagSelectorSheet(
-                      context: context,
-                      currentFilter: filter,
-                      onChanged: (f) =>
-                          ref.read(tagFilterProvider.notifier).setBoth(f),
-                    ),
-                    onRemoveIncluded: (id) =>
-                        ref.read(tagFilterProvider.notifier).toggleIncluded(id),
-                    onRemoveExcluded: (id) =>
-                        ref.read(tagFilterProvider.notifier).toggleExcluded(id),
-                    onClear: () => ref.read(tagFilterProvider.notifier).clear(),
-                    onSort: (opt) =>
-                        ref.read(recipeSortProvider.notifier).state = opt,
-                  ),
-                ],
-              ),
+                  onRemoveIncluded: (id) =>
+                      ref.read(tagFilterProvider.notifier).toggleIncluded(id),
+                  onRemoveExcluded: (id) =>
+                      ref.read(tagFilterProvider.notifier).toggleExcluded(id),
+                  onClear: () => ref.read(tagFilterProvider.notifier).clear(),
+                  onSort: (opt) =>
+                      ref.read(recipeSortProvider.notifier).state = opt,
+                ),
+              ],
             ),
             const Divider(height: 1),
             Expanded(

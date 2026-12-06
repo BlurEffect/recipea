@@ -131,6 +131,7 @@ class _IngredientListEditorState extends State<IngredientListEditor> {
           onReorder: _reorderRow,
           proxyDecorator: (child, _, animation) => Material(
             elevation: 4,
+            color: Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadius.card),
             shadowColor: Colors.black26,
             child: child,

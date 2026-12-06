@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -156,67 +158,73 @@ class _CalendarHistoryViewState extends State<_CalendarHistoryView> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                // Month grid
-                GridView.count(
-                  crossAxisCount: 3,
-                  shrinkWrap: true,
-                  mainAxisSpacing: 4,
-                  crossAxisSpacing: 4,
-                  childAspectRatio: 2.4,
-                  children: List.generate(12, (i) {
-                    final m = i + 1;
-                    final isFuture = DateTime(pickerYear, m)
-                        .isAfter(DateTime(today.year, today.month));
-                    final monthKey =
-                        '$pickerYear-${m.toString().padLeft(2, '0')}';
-                    final hasData = monthsWithData.contains(monthKey);
-                    final isSelected = pickerYear == _weekStart.year &&
-                        m == _weekStart.month;
-                    final label = DateFormat.MMM(widget.locale)
-                        .format(DateTime(pickerYear, m));
+                // Month grid — 4 rows × 3 columns (avoids GridView inside dialog)
+                ...List.generate(4, (row) {
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: row < 3 ? 4.0 : 0),
+                    child: Row(
+                      children: List.generate(3, (col) {
+                        final m = row * 3 + col + 1;
+                        final isFuture = DateTime(pickerYear, m)
+                            .isAfter(DateTime(today.year, today.month));
+                        final monthKey =
+                            '$pickerYear-${m.toString().padLeft(2, '0')}';
+                        final hasData = monthsWithData.contains(monthKey);
+                        final isSelected = pickerYear == _weekStart.year &&
+                            m == _weekStart.month;
+                        final label = DateFormat.MMM(widget.locale)
+                            .format(DateTime(pickerYear, m));
 
-                    return GestureDetector(
-                      onTap: isFuture
-                          ? null
-                          : () {
-                              Navigator.pop(ctx);
-                              setState(() {
-                                final target = DateTime(pickerYear, m, 1);
-                                _weekStart = _mondayOf(target);
-                                _selectedDate = target;
-                              });
-                            },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? colors.primary
-                              : hasData
-                                  ? colors.primary.withValues(alpha: 0.08)
-                                  : Colors.transparent,
-                          borderRadius:
-                              BorderRadius.circular(AppRadius.button),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          label,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: isSelected || hasData
-                                ? FontWeight.w600
-                                : FontWeight.normal,
-                            color: isFuture
-                                ? colors.divider
-                                : isSelected
-                                    ? Colors.white
-                                    : hasData
-                                        ? colors.primary
-                                        : colors.textSecondary,
+                        return Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(left: col > 0 ? 4.0 : 0),
+                            child: GestureDetector(
+                              onTap: isFuture
+                                  ? null
+                                  : () {
+                                      Navigator.pop(ctx);
+                                      setState(() {
+                                        final target = DateTime(pickerYear, m, 1);
+                                        _weekStart = _mondayOf(target);
+                                        _selectedDate = target;
+                                      });
+                                    },
+                              child: Container(
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? colors.primary
+                                      : hasData
+                                          ? colors.primary.withValues(alpha: 0.08)
+                                          : Colors.transparent,
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.button),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  label,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: isSelected || hasData
+                                        ? FontWeight.w600
+                                        : FontWeight.normal,
+                                    color: isFuture
+                                        ? colors.divider
+                                        : isSelected
+                                            ? Colors.white
+                                            : hasData
+                                                ? colors.primary
+                                                : colors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
+                        );
+                      }),
+                    ),
+                  );
+                }),
               ],
             ),
           );
@@ -276,7 +284,6 @@ class _CalendarHistoryViewState extends State<_CalendarHistoryView> {
                   ),
                   Expanded(
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: List.generate(7, (i) {
                         final day = _weekStart.add(Duration(days: i));
                         final key = _dateKey(day);
@@ -287,12 +294,12 @@ class _CalendarHistoryViewState extends State<_CalendarHistoryView> {
                             .substring(0, 1)
                             .toUpperCase();
 
-                        return GestureDetector(
-                          onTap: () => setState(() => _selectedDate = day),
-                          child: SizedBox(
-                            width: 36,
+                        return Expanded(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => setState(() => _selectedDate = day),
                             child: Column(
-                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
                                   dayInitial,
@@ -378,7 +385,7 @@ class _CalendarHistoryViewState extends State<_CalendarHistoryView> {
               : ListView.separated(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   itemCount: slots.length,
-                  separatorBuilder: (_, __) => Divider(
+                  separatorBuilder: (_, _) => Divider(
                     height: 1,
                     indent: 16,
                     endIndent: 16,
@@ -445,9 +452,35 @@ class _HistoryTile extends StatelessWidget {
       }
     }
 
+    final imagePath = recipe?.imagePath;
     final content = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       child: Row(children: [
+        // Thumbnail
+        if (imagePath != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.button),
+            child: Image.file(
+              File(imagePath),
+              width: 48,
+              height: 48,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const SizedBox(width: 48, height: 48),
+            ),
+          ),
+          const SizedBox(width: 12),
+        ] else ...[
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: colors.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(AppRadius.button),
+            ),
+            child: Icon(Icons.restaurant_outlined, size: 22, color: colors.primary.withValues(alpha: 0.4)),
+          ),
+          const SizedBox(width: 12),
+        ],
         Expanded(
           child: Text(
             title,
@@ -471,6 +504,11 @@ class _HistoryTile extends StatelessWidget {
             ),
           ),
         ],
+        if (tappable)
+          Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: Icon(Icons.chevron_right, size: 18, color: colors.divider),
+          ),
       ]),
     );
 

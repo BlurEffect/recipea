@@ -195,6 +195,13 @@
   "browseExportSelected": "Auswahl exportieren",
   "@browseExportSelected": {},
 
+  "browseExportSelectedTitle": "{count} Rezepte exportieren?",
+  "@browseExportSelectedTitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
   "browseDeleteSelected": "Auswahl löschen",
   "@browseDeleteSelected": {},
 
