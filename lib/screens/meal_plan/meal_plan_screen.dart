@@ -250,6 +250,12 @@ class MealPlanScreen extends ConsumerWidget {
                               plan,
                               allRecipes,
                             ),
+                            onRemove: () => _confirmRemoveSlot(
+                              context,
+                              ref,
+                              day,
+                              slotIndex,
+                            ),
                             onNavigate: () =>
                                 context.push('/recipes/${recipe.id}'),
                           ));
@@ -328,7 +334,6 @@ class MealPlanScreen extends ConsumerWidget {
           );
           ref.read(mealPlanProvider.notifier).setSlotServings(day, slotIndex, null);
         },
-        onRemoveSlot: () => _confirmRemoveSlot(context, ref, day, slotIndex),
       ),
     );
   }
@@ -416,6 +421,7 @@ class _SlotRow extends StatelessWidget {
   final Recipe recipe;
   final int? slotServings;
   final VoidCallback onEdit;
+  final VoidCallback onRemove;
   final VoidCallback onNavigate;
 
   const _SlotRow({
@@ -423,6 +429,7 @@ class _SlotRow extends StatelessWidget {
     required this.recipe,
     required this.slotServings,
     required this.onEdit,
+    required this.onRemove,
     required this.onNavigate,
   });
 
@@ -477,6 +484,14 @@ class _SlotRow extends StatelessWidget {
               color: colors.textSecondary,
               onPressed: onEdit,
               tooltip: l.mealPlanChangeRecipe,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close, size: 16),
+              color: colors.error,
+              onPressed: onRemove,
+              tooltip: l.mealPlanRemoveMeal,
               padding: const EdgeInsets.symmetric(horizontal: 4),
               constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
             ),
@@ -625,7 +640,6 @@ class _SlotEditSheet extends StatefulWidget {
   final List<Recipe> allRecipes;
   final ValueChanged<int?> onServingsChanged;
   final ValueChanged<Recipe> onPickRecipe;
-  final VoidCallback onRemoveSlot;
 
   const _SlotEditSheet({
     required this.currentRecipe,
@@ -633,7 +647,6 @@ class _SlotEditSheet extends StatefulWidget {
     required this.allRecipes,
     required this.onServingsChanged,
     required this.onPickRecipe,
-    required this.onRemoveSlot,
   });
 
   @override
@@ -690,6 +703,7 @@ class _SlotEditSheetState extends State<_SlotEditSheet> {
           onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
           child: Column(
             children: [
+              // Drag handle
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Container(
@@ -701,9 +715,33 @@ class _SlotEditSheetState extends State<_SlotEditSheet> {
                   ),
                 ),
               ),
+              // Title + current recipe subtitle
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.mealPlanChangeRecipe,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.currentRecipe.title,
+                      style: TextStyle(fontSize: 13, color: colors.textSecondary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
               // Servings row
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+                padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
                 child: Row(
                   children: [
                     Text(
@@ -751,8 +789,7 @@ class _SlotEditSheetState extends State<_SlotEditSheet> {
                     IconButton(
                       icon: const Icon(Icons.add_circle_outline),
                       iconSize: 24,
-                      color:
-                          _servings < 99 ? colors.primary : colors.divider,
+                      color: _servings < 99 ? colors.primary : colors.divider,
                       onPressed: _servings < 99
                           ? () => _setServings(_servings + 1)
                           : null,
@@ -764,9 +801,9 @@ class _SlotEditSheetState extends State<_SlotEditSheet> {
                 ),
               ),
               const Divider(height: 1),
-              // Search
+              // Search — directly above the list
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                 child: TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
@@ -778,20 +815,6 @@ class _SlotEditSheetState extends State<_SlotEditSheet> {
                   onChanged: (v) => setState(() => _query = v),
                 ),
               ),
-              const Divider(height: 1),
-              // Remove meal
-              ListTile(
-                leading: Icon(Icons.delete_outline, size: 20, color: colors.error),
-                title: Text(
-                  l.mealPlanRemoveMeal,
-                  style: TextStyle(color: colors.error),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  widget.onRemoveSlot();
-                },
-              ),
-              const Divider(height: 1),
               // Recipe list
               Expanded(
                 child: filtered.isEmpty
