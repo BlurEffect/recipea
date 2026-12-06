@@ -104,9 +104,13 @@ class MealPlan {
   }
 
   /// Adds a new slot at the end of [date]'s list and assigns [recipeId] to it.
-  MealPlan addRecipeToDay(DateTime date, String recipeId, {String? recipeTitle}) {
+  MealPlan addRecipeToDay(DateTime date, String recipeId,
+      {String? recipeTitle, int? servings}) {
     final key = _dateKey(date);
-    final slots = <MealSlot?>[...(daySlots[key] ?? []), MealSlot(recipeId: recipeId, recipeTitle: recipeTitle)];
+    final slots = <MealSlot?>[
+      ...(daySlots[key] ?? []),
+      MealSlot(recipeId: recipeId, recipeTitle: recipeTitle, servings: servings),
+    ];
     return MealPlan(daySlots: {...daySlots, key: slots}, excludedDates: excludedDates);
   }
 

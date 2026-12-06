@@ -714,20 +714,6 @@ class _SlotEditSheetState extends State<_SlotEditSheet> {
                         color: colors.textPrimary,
                       ),
                     ),
-                    if (_servings != widget.currentRecipe.servings) ...[
-                      const SizedBox(width: 8),
-                      TextButton(
-                        onPressed: () =>
-                            _setServings(widget.currentRecipe.servings),
-                        style: TextButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          minimumSize: const Size(0, 28),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          textStyle: const TextStyle(fontSize: 12),
-                        ),
-                        child: Text(l.mealPlanResetServings),
-                      ),
-                    ],
                     const Spacer(),
                     IconButton(
                       icon: const Icon(Icons.remove_circle_outline),

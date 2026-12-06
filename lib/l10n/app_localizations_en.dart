@@ -611,9 +611,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mealPlanSetServings => 'Change servings';
 
   @override
-  String get mealPlanResetServings => 'Reset to default';
-
-  @override
   String get shoppingListTitle => 'Shopping List';
 
   @override

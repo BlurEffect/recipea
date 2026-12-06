@@ -10,11 +10,13 @@ import '../theme/app_colors.dart';
 class AddToMealPlanSheet extends ConsumerWidget {
   final String recipeId;
   final String recipeTitle;
+  final int? servings;
 
   const AddToMealPlanSheet({
     super.key,
     required this.recipeId,
     required this.recipeTitle,
+    this.servings,
   });
 
   @override
@@ -115,7 +117,8 @@ class AddToMealPlanSheet extends ConsumerWidget {
                     onTap: () {
                       ref
                           .read(mealPlanProvider.notifier)
-                          .addRecipeToDay(day, recipeId, recipeTitle: recipeTitle);
+                          .addRecipeToDay(day, recipeId,
+                              recipeTitle: recipeTitle, servings: servings);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(l.addToMealPlanAdded(recipeTitle, dayLabel)),

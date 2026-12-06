@@ -77,7 +77,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       backgroundColor: AppColors.of(context).background,
       body: CustomScrollView(
         slivers: [
-          _RecipeAppBar(recipe: recipe, scaleFactor: scaleFactor),
+          _RecipeAppBar(recipe: recipe, scaleFactor: scaleFactor, targetServings: _targetServings),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -580,8 +580,9 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
 class _RecipeAppBar extends ConsumerWidget {
   final Recipe recipe;
   final double scaleFactor;
+  final int targetServings;
 
-  const _RecipeAppBar({required this.recipe, this.scaleFactor = 1.0});
+  const _RecipeAppBar({required this.recipe, this.scaleFactor = 1.0, required this.targetServings});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -621,6 +622,7 @@ class _RecipeAppBar extends ConsumerWidget {
                 builder: (_) => AddToMealPlanSheet(
                   recipeId: recipe.id,
                   recipeTitle: recipe.title,
+                  servings: targetServings,
                 ),
               );
             } else if (value == 'export') {

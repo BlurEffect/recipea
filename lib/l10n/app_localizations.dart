@@ -1166,12 +1166,6 @@ abstract class AppLocalizations {
   /// **'Change servings'**
   String get mealPlanSetServings;
 
-  /// No description provided for @mealPlanResetServings.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset to default'**
-  String get mealPlanResetServings;
-
   /// No description provided for @shoppingListTitle.
   ///
   /// In en, this message translates to:

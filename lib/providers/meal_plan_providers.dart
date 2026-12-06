@@ -40,8 +40,10 @@ class MealPlanNotifier extends StateNotifier<MealPlan> {
       _save(state.setSlotServings(date, index, servings));
 
   /// Adds the recipe as a new slot at the end of the day's list.
-  void addRecipeToDay(DateTime date, String recipeId, {String? recipeTitle}) =>
-      _save(state.addRecipeToDay(date, recipeId, recipeTitle: recipeTitle));
+  void addRecipeToDay(DateTime date, String recipeId,
+          {String? recipeTitle, int? servings}) =>
+      _save(state.addRecipeToDay(date, recipeId,
+          recipeTitle: recipeTitle, servings: servings));
 
   void toggleDayExcluded(DateTime date) =>
       _save(state.toggleExcludedDate(date));
