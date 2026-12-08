@@ -794,6 +794,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get addToMealPlanView => 'View';
+
+  @override
   String addToMealPlanAdded(String title, String date) {
     return '$title added to meal plan on $date';
   }

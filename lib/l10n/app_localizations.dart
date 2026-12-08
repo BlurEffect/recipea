@@ -1448,6 +1448,12 @@ abstract class AppLocalizations {
   /// **'Today — {date}'**
   String addToMealPlanToday(String date);
 
+  /// No description provided for @addToMealPlanView.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get addToMealPlanView;
+
   /// No description provided for @addToMealPlanAdded.
   ///
   /// In en, this message translates to:

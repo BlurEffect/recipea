@@ -798,6 +798,9 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get addToMealPlanView => 'Anzeigen';
+
+  @override
   String addToMealPlanAdded(String title, String date) {
     return '$title zum Mahlzeitenplan hinzugefügt für $date';
   }

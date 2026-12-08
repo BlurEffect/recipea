@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
@@ -119,10 +120,15 @@ class AddToMealPlanSheet extends ConsumerWidget {
                           .read(mealPlanProvider.notifier)
                           .addRecipeToDay(day, recipeId,
                               recipeTitle: recipeTitle, servings: servings);
+                      final router = GoRouter.of(context);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(l.addToMealPlanAdded(recipeTitle, dayLabel)),
                           duration: const Duration(seconds: 2),
+                          action: SnackBarAction(
+                            label: l.addToMealPlanView,
+                            onPressed: () => router.push('/meal-plan'),
+                          ),
                         ),
                       );
                       Navigator.pop(context);

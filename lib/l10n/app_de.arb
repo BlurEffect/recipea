@@ -784,6 +784,9 @@
     }
   },
 
+  "addToMealPlanView": "Anzeigen",
+  "@addToMealPlanView": {},
+
   "addToMealPlanAdded": "{title} zum Mahlzeitenplan hinzugefügt für {date}",
   "@addToMealPlanAdded": {
     "placeholders": {

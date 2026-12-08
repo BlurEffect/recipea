@@ -784,6 +784,9 @@
     }
   },
 
+  "addToMealPlanView": "View",
+  "@addToMealPlanView": {},
+
   "addToMealPlanAdded": "{title} added to meal plan on {date}",
   "@addToMealPlanAdded": {
     "placeholders": {
