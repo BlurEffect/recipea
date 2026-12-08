@@ -605,21 +605,13 @@ class _TagFilterBar extends StatelessWidget {
     final colors = AppColors.of(context);
     return Container(
       color: colors.surface,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      height: 52,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
           Expanded(
             child: filter.isEmpty
-                ? Row(
-                    children: [
-                      Icon(Icons.filter_list, size: 18, color: colors.textSecondary),
-                      const SizedBox(width: 8),
-                      Text(
-                        l.browseFilterHint,
-                        style: TextStyle(color: colors.textSecondary, fontSize: 14),
-                      ),
-                    ],
-                  )
+                ? const SizedBox.shrink()
                 : SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
@@ -657,6 +649,21 @@ class _TagFilterBar extends StatelessWidget {
                   ),
           ),
           const SizedBox(width: 8),
+          Tooltip(
+            message: AppLocalizations.of(context)!.browseFilterTooltip,
+            child: GestureDetector(
+              onTap: onAddTags,
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(AppRadius.button),
+                ),
+                child: Icon(Icons.tune, size: 18, color: colors.primary),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
           PopupMenuButton<SortOption>(
             tooltip: AppLocalizations.of(context)!.browseSortTooltip,
             padding: EdgeInsets.zero,
@@ -676,21 +683,6 @@ class _TagFilterBar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppRadius.button),
               ),
               child: Icon(Icons.sort, size: 18, color: colors.primary),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Tooltip(
-            message: AppLocalizations.of(context)!.browseFilterTooltip,
-            child: GestureDetector(
-              onTap: onAddTags,
-              child: Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(AppRadius.button),
-                ),
-                child: Icon(Icons.tune, size: 18, color: colors.primary),
-              ),
             ),
           ),
         ],
