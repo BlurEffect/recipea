@@ -250,7 +250,7 @@ class _StepsListEditorState extends State<StepsListEditor> {
               decoration: BoxDecoration(
                 color: colors.surface,
                 borderRadius: BorderRadius.circular(AppRadius.card),
-                border: Border.all(color: colors.divider),
+                border: Border.all(color: colors.primary.withValues(alpha: 0.45)),
               ),
               padding: const EdgeInsets.fromLTRB(10, 8, 4, 10),
               child: Row(

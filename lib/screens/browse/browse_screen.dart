@@ -84,95 +84,11 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     required List<Recipe> initial,
     required bool isDelete,
   }) {
-    final l = AppLocalizations.of(context)!;
-    final colors = AppColors.of(context);
-    final pending = List<Recipe>.from(initial);
-
     return showDialog<List<Recipe>>(
       context: context,
-      builder: (_) => StatefulBuilder(
-        builder: (ctx, setLocal) {
-          return AlertDialog(
-            title: Text(
-              isDelete
-                  ? l.browseDeleteSelectedTitle(pending.length)
-                  : l.browseExportSelectedTitle(pending.length),
-            ),
-            contentPadding: const EdgeInsets.fromLTRB(0, 12, 0, 0),
-            content: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 320),
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: pending.length,
-                itemBuilder: (_, i) {
-                  final recipe = pending[i];
-                  return ListTile(
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-                    leading: recipe.imagePath != null
-                        ? ClipRRect(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.button),
-                            child: Image.file(
-                              File(recipe.imagePath!),
-                              width: 40,
-                              height: 40,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => _recipePlaceholder(colors),
-                            ),
-                          )
-                        : _recipePlaceholder(colors),
-                    title: Text(recipe.title,
-                        style: const TextStyle(fontSize: 14)),
-                    trailing: GestureDetector(
-                      onTap: () => setLocal(() => pending.removeAt(i)),
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Icon(Icons.close,
-                            size: 16, color: colors.textSecondary),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(l.cancel),
-              ),
-              TextButton(
-                onPressed: pending.isEmpty
-                    ? null
-                    : () => Navigator.pop(ctx, List<Recipe>.from(pending)),
-                child: Text(
-                  isDelete ? l.delete : l.browseExportSelected,
-                  style: TextStyle(
-                    color: pending.isEmpty
-                        ? null
-                        : isDelete
-                            ? colors.error
-                            : colors.primary,
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+      builder: (_) => _ReviewDialog(initial: initial, isDelete: isDelete),
     );
   }
-
-  Widget _recipePlaceholder(AppColors colors) => Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: colors.primary.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(AppRadius.button),
-        ),
-        child: Icon(Icons.restaurant_outlined,
-            size: 20, color: colors.primary.withValues(alpha: 0.4)),
-      );
 
   Future<void> _exportSelected(BuildContext context) async {
     final allRecipes = ref.read(recipeListProvider);
@@ -795,3 +711,108 @@ PopupMenuItem<SortOption> _sortMenuItem(
         ],
       ),
     );
+
+Widget _recipePlaceholder(AppColors colors) => Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppRadius.button),
+      ),
+      child: Icon(Icons.restaurant_outlined,
+          size: 20, color: colors.primary.withValues(alpha: 0.4)),
+    );
+
+class _ReviewDialog extends StatefulWidget {
+  final List<Recipe> initial;
+  final bool isDelete;
+
+  const _ReviewDialog({required this.initial, required this.isDelete});
+
+  @override
+  State<_ReviewDialog> createState() => _ReviewDialogState();
+}
+
+class _ReviewDialogState extends State<_ReviewDialog> {
+  late List<Recipe> _pending;
+
+  @override
+  void initState() {
+    super.initState();
+    _pending = List<Recipe>.from(widget.initial);
+  }
+
+  void _remove(int index) {
+    setState(() => _pending.removeAt(index));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final colors = AppColors.of(context);
+    return AlertDialog(
+      title: Text(
+        widget.isDelete
+            ? l.browseDeleteSelectedTitle(_pending.length)
+            : l.browseExportSelectedTitle(_pending.length),
+      ),
+      contentPadding: const EdgeInsets.fromLTRB(0, 12, 0, 0),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 320),
+        child: ListView.builder(
+          shrinkWrap: true,
+          itemCount: _pending.length,
+          itemBuilder: (_, i) {
+            final recipe = _pending[i];
+            return ListTile(
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+              leading: recipe.imagePath != null
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.button),
+                      child: Image.file(
+                        File(recipe.imagePath!),
+                        width: 40,
+                        height: 40,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) =>
+                            _recipePlaceholder(colors),
+                      ),
+                    )
+                  : _recipePlaceholder(colors),
+              title: Text(recipe.title, style: const TextStyle(fontSize: 14)),
+              trailing: GestureDetector(
+                onTap: () => _remove(i),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Icon(Icons.close, size: 16, color: colors.textSecondary),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+        TextButton(
+          onPressed: _pending.isEmpty
+              ? null
+              : () => Navigator.pop(context, List<Recipe>.from(_pending)),
+          child: Text(
+            widget.isDelete ? l.delete : l.browseExportSelected,
+            style: TextStyle(
+              color: _pending.isEmpty
+                  ? null
+                  : widget.isDelete
+                      ? colors.error
+                      : colors.primary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
