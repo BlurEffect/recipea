@@ -176,46 +176,45 @@ class _CalendarHistoryViewState extends State<_CalendarHistoryView> {
                             .format(DateTime(pickerYear, m));
 
                         return Expanded(
-                          child: Padding(
-                            padding: EdgeInsets.only(left: col > 0 ? 4.0 : 0),
-                            child: GestureDetector(
-                              onTap: isFuture
-                                  ? null
-                                  : () {
-                                      Navigator.pop(ctx);
-                                      setState(() {
-                                        final target = DateTime(pickerYear, m, 1);
-                                        _weekStart = _mondayOf(target);
-                                        _selectedDate = target;
-                                      });
-                                    },
-                              child: Container(
-                                height: 36,
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? colors.primary
-                                      : hasData
-                                          ? colors.primary.withValues(alpha: 0.08)
-                                          : Colors.transparent,
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadius.button),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  label,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: isSelected || hasData
-                                        ? FontWeight.w600
-                                        : FontWeight.normal,
-                                    color: isFuture
-                                        ? colors.divider
-                                        : isSelected
-                                            ? Colors.white
-                                            : hasData
-                                                ? colors.primary
-                                                : colors.textSecondary,
-                                  ),
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: isFuture
+                                ? null
+                                : () {
+                                    Navigator.pop(ctx);
+                                    setState(() {
+                                      final target = DateTime(pickerYear, m, 1);
+                                      _weekStart = _mondayOf(target);
+                                      _selectedDate = target;
+                                    });
+                                  },
+                            child: Container(
+                              height: 36,
+                              margin: EdgeInsets.only(left: col > 0 ? 4.0 : 0),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? colors.primary
+                                    : hasData
+                                        ? colors.primary.withValues(alpha: 0.08)
+                                        : Colors.transparent,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.button),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                label,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: isSelected || hasData
+                                      ? FontWeight.w600
+                                      : FontWeight.normal,
+                                  color: isFuture
+                                      ? colors.divider
+                                      : isSelected
+                                          ? Colors.white
+                                          : hasData
+                                              ? colors.primary
+                                              : colors.textSecondary,
                                 ),
                               ),
                             ),

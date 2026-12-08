@@ -386,10 +386,12 @@ class MealPlanScreen extends ConsumerWidget {
       builder: (_) => _RecipePickerSheet(
         currentRecipeId: null,
         allRecipes: allRecipes,
-        onPick: (recipe) {
-          if (recipe != null) {
-            ref.read(mealPlanProvider.notifier).addRecipeToDay(day, recipe.id, recipeTitle: recipe.title);
-          }
+        onPick: (recipe, servingsOverride) {
+          ref.read(mealPlanProvider.notifier).addRecipeToDay(
+            day, recipe.id,
+            recipeTitle: recipe.title,
+            servings: servingsOverride,
+          );
         },
       ),
     );
@@ -505,7 +507,7 @@ class _SlotRow extends StatelessWidget {
 class _RecipePickerSheet extends StatefulWidget {
   final String? currentRecipeId;
   final List<Recipe> allRecipes;
-  final void Function(Recipe? recipe) onPick;
+  final void Function(Recipe recipe, int? servingsOverride) onPick;
 
   const _RecipePickerSheet({
     required this.currentRecipeId,
@@ -519,26 +521,60 @@ class _RecipePickerSheet extends StatefulWidget {
 
 class _RecipePickerSheetState extends State<_RecipePickerSheet> {
   final _searchController = TextEditingController();
+  final _servingsController = TextEditingController();
   String _query = '';
+  Recipe? _selectedRecipe;
+  int _servings = 1;
 
   @override
   void dispose() {
     _searchController.dispose();
+    _servingsController.dispose();
     super.dispose();
   }
+
+  void _selectRecipe(Recipe recipe) {
+    setState(() {
+      _selectedRecipe = recipe;
+      _servings = recipe.servings;
+      _servingsController.text = '${recipe.servings}';
+    });
+  }
+
+  void _setServings(int v) {
+    if (v < 1 || v > 99) return;
+    setState(() {
+      _servings = v;
+      _servingsController.text = '$v';
+    });
+  }
+
+  void _confirm(BuildContext context) {
+    final recipe = _selectedRecipe!;
+    final override = _servings == recipe.servings ? null : _servings;
+    widget.onPick(recipe, override);
+    Navigator.pop(context);
+  }
+
+  Widget _dragHandle(AppColors colors) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Container(
+          width: 40,
+          height: 4,
+          decoration: BoxDecoration(
+            color: colors.divider,
+            borderRadius: BorderRadius.circular(AppRadius.dot),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final colors = AppColors.of(context);
-    final filtered = widget.allRecipes
-        .where((r) =>
-            _query.isEmpty ||
-            r.title.toLowerCase().contains(_query.toLowerCase()))
-        .toList();
 
     return DraggableScrollableSheet(
-      initialChildSize: 0.7,
+      initialChildSize: _selectedRecipe != null ? 0.5 : 0.75,
       minChildSize: 0.4,
       maxChildSize: 0.95,
       expand: false,
@@ -546,90 +582,192 @@ class _RecipePickerSheetState extends State<_RecipePickerSheet> {
         return GestureDetector(
           behavior: HitTestBehavior.translucent,
           onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-          child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colors.divider,
-                  borderRadius: BorderRadius.circular(AppRadius.dot),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  l.mealPlanChooseRecipe,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: colors.textPrimary,
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: TextField(
-                controller: _searchController,
-                decoration: InputDecoration(
-                  hintText: l.mealPlanSearchRecipes,
-                  prefixIcon: const Icon(Icons.search, size: 20),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                ),
-                onChanged: (v) => setState(() => _query = v),
-              ),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: filtered.isEmpty
-                  ? Center(
-                      child: Text(
-                        l.mealPlanNoResults,
-                        style: TextStyle(color: colors.textSecondary),
-                      ),
-                    )
-                  : ListView.builder(
-                      controller: scrollController,
-                      itemCount: filtered.length,
-                      itemBuilder: (context, index) {
-                        final recipe = filtered[index];
-                        final isCurrent =
-                            recipe.id == widget.currentRecipeId;
-                        return ListTile(
-                          title: Text(
-                            recipe.title,
-                            style: TextStyle(
-                              fontSize: 15,
-                              color: isCurrent
-                                  ? colors.primary
-                                  : colors.textPrimary,
-                              fontWeight: isCurrent
-                                  ? FontWeight.w600
-                                  : FontWeight.normal,
-                            ),
-                          ),
-                          trailing: isCurrent
-                              ? Icon(Icons.check, color: colors.primary)
-                              : null,
-                          onTap: () {
-                            widget.onPick(recipe);
-                            Navigator.pop(context);
-                          },
-                        );
-                      },
-                    ),
-            ),
-          ],
-          ),
+          child: _selectedRecipe != null
+              ? _buildConfirm(context, colors, l)
+              : _buildBrowse(context, colors, l, scrollController),
         );
       },
+    );
+  }
+
+  // ── Confirm step ─────────────────────────────────────────────────────────────
+
+  Widget _buildConfirm(BuildContext context, AppColors colors, AppLocalizations l) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _dragHandle(colors),
+        // Recipe title
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _selectedRecipe!.title,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: colors.textPrimary,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+        // Servings row
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+          child: Row(
+            children: [
+              Text(
+                l.editServingsLabel,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: colors.textPrimary,
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                icon: const Icon(Icons.remove_circle_outline),
+                iconSize: 24,
+                color: _servings > 1 ? colors.primary : colors.divider,
+                onPressed: _servings > 1 ? () => _setServings(_servings - 1) : null,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+              ),
+              SizedBox(
+                width: 52,
+                child: TextField(
+                  controller: _servingsController,
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(vertical: 4),
+                    border: InputBorder.none,
+                  ),
+                  onChanged: (v) {
+                    final n = int.tryParse(v.trim());
+                    if (n != null && n >= 1 && n <= 99) {
+                      setState(() => _servings = n);
+                    }
+                  },
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.add_circle_outline),
+                iconSize: 24,
+                color: _servings < 99 ? colors.primary : colors.divider,
+                onPressed: _servings < 99 ? () => _setServings(_servings + 1) : null,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+              ),
+            ],
+          ),
+        ),
+        const Spacer(),
+        const Divider(height: 1),
+        // Action buttons
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: () => setState(() => _selectedRecipe = null),
+                  child: Text(l.mealPlanChangeRecipe),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () => _confirm(context),
+                  child: Text(l.mealPlanAddMeal),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ── Browse step ───────────────────────────────────────────────────────────────
+
+  Widget _buildBrowse(BuildContext context, AppColors colors, AppLocalizations l,
+      ScrollController scrollController) {
+    final filtered = widget.allRecipes
+        .where((r) =>
+            _query.isEmpty ||
+            r.title.toLowerCase().contains(_query.toLowerCase()))
+        .toList();
+
+    return Column(
+      children: [
+        _dragHandle(colors),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              l.mealPlanChooseRecipe,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+                color: colors.textPrimary,
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+          child: TextField(
+            controller: _searchController,
+            decoration: InputDecoration(
+              hintText: l.mealPlanSearchRecipes,
+              prefixIcon: const Icon(Icons.search, size: 20),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            ),
+            onChanged: (v) => setState(() => _query = v),
+          ),
+        ),
+        Expanded(
+          child: filtered.isEmpty
+              ? Center(
+                  child: Text(
+                    l.mealPlanNoResults,
+                    style: TextStyle(color: colors.textSecondary),
+                  ),
+                )
+              : ListView.builder(
+                  controller: scrollController,
+                  itemCount: filtered.length,
+                  itemBuilder: (context, index) {
+                    final recipe = filtered[index];
+                    final isCurrent = recipe.id == widget.currentRecipeId;
+                    return ListTile(
+                      title: Text(
+                        recipe.title,
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: isCurrent ? colors.primary : colors.textPrimary,
+                          fontWeight: isCurrent ? FontWeight.w600 : FontWeight.normal,
+                        ),
+                      ),
+                      trailing: isCurrent
+                          ? Icon(Icons.check, color: colors.primary)
+                          : null,
+                      onTap: () => _selectRecipe(recipe),
+                    );
+                  },
+                ),
+        ),
+      ],
     );
   }
 }
